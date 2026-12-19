@@ -52,12 +52,24 @@ Apple’s Speech and Translation frameworks.
 
 ## Install
 
-1. Open `dist/Kopru-1.0.0.dmg` and drag **Köprü.app** into *Applications* (or unzip
-   `dist/Kopru-1.0.0.zip` and move `Kopru.app` there).
-2. Launch Köprü. The build is ad-hoc signed, so if macOS warns about an app from the internet,
-   right-click the app → *Open* the first time (or allow it under *System Settings › Privacy &
-   Security*).
-3. When you start your first session, allow **Microphone** access. If you previously denied it,
+### Homebrew (recommended)
+
+```sh
+brew install --cask irfanwani/kopru/kopru
+```
+
+This installs **Köprü.app** into `/Applications`. Köprü requires macOS 26 or later on Apple
+silicon.
+
+### Manual download
+
+1. Download the latest `Kopru-1.0.0.dmg` from
+   [Releases](https://github.com/Irfanwani/kopru/releases/latest).
+2. Open the DMG and drag **Köprü.app** into *Applications*.
+3. Launch Köprü. The build is ad-hoc signed and not notarized, so if macOS warns about an app
+   from the internet, right-click the app → *Open* the first time (or allow it under
+   *System Settings › Privacy & Security*).
+4. When you start your first session, allow **Microphone** access. If you previously denied it,
    the app shows an *Open Settings* button that jumps straight to the right pane.
 
 ## Using Köprü
@@ -154,18 +166,27 @@ xcodebuild -project Kopru.xcodeproj -scheme Kopru -configuration Debug \
 xcodebuild test -project Kopru.xcodeproj -scheme Kopru -derivedDataPath build/DerivedData \
   -destination 'platform=macOS'
 
-# Release build + dist/Kopru.app, Kopru-1.0.0.zip and Kopru-1.0.0.dmg:
+# Release build -> build/Kopru.app (signed and verified):
 ./scripts/build.sh
+
+# Release build + dist/Kopru-1.0.0.dmg and Kopru-1.0.0.dmg.sha256:
+./scripts/package.sh
 ```
 
 The app has no third-party dependencies, no sandbox, and is signed ad-hoc (`CODE_SIGN_IDENTITY=-`).
 For distribution to other Macs, set a Developer ID team in `project.yml` and enable hardened
 runtime + notarization.
 
+Releases are automated: pushing a version bump to `main` runs **Test**, then **Auto release**
+tags the matching version, and **Release** publishes `Kopru-<version>.dmg` plus its `.sha256`
+on GitHub. The [Homebrew tap](https://github.com/Irfanwani/homebrew-kopru) mirrors each release
+automatically. See [RELEASING.md](RELEASING.md) for the release checklist and optional
+`TAP_TOKEN` setup for immediate tap updates.
+
 ### Developer / test flags
 
 Köprü accepts a few launch arguments used by the smoke tests. Pass them to the executable, for
-example `open -n dist/Kopru.app --args --debug-log /tmp/kopru.log --test-audio /tmp/convo.wav --test-exit-after 4`:
+example `open -n build/Kopru.app --args --debug-log /tmp/kopru.log --test-audio /tmp/convo.wav --test-exit-after 4`:
 
 | Flag | Purpose |
 | --- | --- |
@@ -200,11 +221,20 @@ kopru/
 │  └─ Resources/                   Info.plist, asset catalog, app icon
 ├─ KopruTests/                     XCTest unit tests
 ├─ scripts/
-│  ├─ build.sh                     Release build + packaging
+│  ├─ build.sh                     Release build -> build/Kopru.app
+│  ├─ package.sh                   Release build + dist/Kopru-<version>.dmg & .sha256
 │  └─ make_icon.swift              Generates the app icon PNGs
-├─ dist/                           Packaged app, zip and dmg
-└─ build/                          DerivedData and build logs (not shipped)
+├─ .github/workflows/              Test, Auto release and Release workflows
+├─ RELEASING.md                    Release checklist and tap setup
+├─ CHANGELOG.md
+├─ LICENSE                         MIT
+├─ dist/                           Packaged dmg and checksum (not committed)
+└─ build/                          DerivedData and build logs (not committed)
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
 
 ## Privacy
 

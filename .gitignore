@@ -11,6 +11,12 @@ project.xcworkspace/xcuserdata/
 
 # macOS
 .DS_Store
+._*
+
+# Release scratch
+*.dmg
+*.zip
+*.sha256
 
 # Swift Package Manager (not used currently, kept for future)
 .build/

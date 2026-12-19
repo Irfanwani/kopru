@@ -1,0 +1,54 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Unit tests
+        run: |
+          xcodebuild test \
+            -project Kopru.xcodeproj \
+            -scheme Kopru \
+            -configuration Debug \
+            -derivedDataPath build/DerivedData \
+            -destination 'platform=macOS,arch=arm64'
+
+      - name: Package DMG
+        run: ./scripts/package.sh
+
+      - name: Verify package
+        run: |
+          codesign --verify --deep --strict build/Kopru.app
+          file build/Kopru.app/Contents/MacOS/Kopru
+          lipo -info build/Kopru.app/Contents/MacOS/Kopru
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/Kopru.app/Contents/Info.plist
+          hdiutil verify dist/Kopru-*.dmg
+          cat dist/Kopru-*.dmg.sha256
