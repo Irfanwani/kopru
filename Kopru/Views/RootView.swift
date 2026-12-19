@@ -48,9 +48,12 @@ struct RootView: View {
                             .frame(minHeight: max(geometry.size.height - 24, 320))
                         } else {
                             ForEach(model.entries) { entry in
-                                EntryCardView(entry: entry) {
-                                    model.retryTranslation(entryID: entry.id)
-                                }
+                                EntryCardView(
+                                    entry: entry,
+                                    isPlaying: model.speaker.speakingEntryID == entry.id,
+                                    onRetry: { model.retryTranslation(entryID: entry.id) },
+                                    onPlayTranslation: { model.playTranslation(for: entry) }
+                                )
                                 .id(entry.id)
                                 .transition(.asymmetric(
                                     insertion: .move(edge: .bottom).combined(with: .opacity),

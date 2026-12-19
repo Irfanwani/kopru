@@ -3,7 +3,9 @@ import AppKit
 
 struct EntryCardView: View {
     let entry: ConversationEntry
+    let isPlaying: Bool
     let onRetry: () -> Void
+    let onPlayTranslation: () -> Void
 
     @State private var copied = false
 
@@ -28,6 +30,13 @@ struct EntryCardView: View {
                     Text(timeLabel)
                         .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Theme.textTertiary)
+                }
+                if entry.translation.translatedText != nil {
+                    PlayButton(
+                        isPlaying: isPlaying,
+                        tint: language.other.accent,
+                        action: onPlayTranslation
+                    )
                 }
                 CopyButton(copied: copied, action: copy)
             }
@@ -78,6 +87,7 @@ struct EntryCardView: View {
         .contextMenu {
             Button(copied ? "Copied" : "Copy Translation") { copy() }
             if entry.translation.translatedText != nil {
+                Button(isPlaying ? "Stop Playing" : "Play Translation") { onPlayTranslation() }
                 Button("Copy Original") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(entry.sourceText, forType: .string)
@@ -140,6 +150,48 @@ struct EntryCardView: View {
             try? await Task.sleep(nanoseconds: 1_300_000_000)
             copied = false
         }
+    }
+}
+
+/// Plays the translation of a card aloud. Mirrors `CopyButton` and switches to a tinted
+/// "Playing" stop control while this card's translation is being spoken.
+struct PlayButton: View {
+    let isPlaying: Bool
+    let tint: Color
+    let action: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: isPlaying ? "stop.fill" : "speaker.wave.2.fill")
+                    .font(.system(size: 9.5, weight: .bold))
+                if isPlaying {
+                    Text("Playing")
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                }
+            }
+            .foregroundStyle(isPlaying ? tint : Color.white.opacity(hovering ? 0.9 : 0.46))
+            .padding(.horizontal, 7)
+            .frame(height: 22)
+            .background(
+                Capsule().fill(isPlaying ? tint.opacity(0.16) : Color.white.opacity(hovering ? 0.09 : 0.045))
+            )
+            .overlay(
+                Capsule().strokeBorder(
+                    isPlaying ? tint.opacity(0.42) : Color.white.opacity(0.07),
+                    lineWidth: 1
+                )
+            )
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.16), value: isPlaying)
+        .animation(.easeOut(duration: 0.14), value: hovering)
+        .help(isPlaying ? "Stop playing" : "Play translation aloud")
+        .accessibilityLabel(isPlaying ? "Stop playing translation" : "Play translation")
     }
 }
 

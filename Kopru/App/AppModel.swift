@@ -62,6 +62,7 @@ final class AppModel {
     // MARK: - Non-observed internals
 
     @ObservationIgnored let translation = TranslationCoordinator()
+    @ObservationIgnored let speaker = SpeechPlayer()
     @ObservationIgnored private var capture: AudioCapture?
     @ObservationIgnored private var testFeeder: Task<Void, Never>?
     @ObservationIgnored private var currentSession: SpeechRecognizer?
@@ -76,6 +77,7 @@ final class AppModel {
     @ObservationIgnored private let testAudioURL: URL?
     @ObservationIgnored private let testExitAfter: Double?
     @ObservationIgnored private let micTestDuration: Double?
+    @ObservationIgnored private let testPlayback: Bool
     let testAudioMode: Bool
 
     /// True for the developer test harnesses (`--test-audio <wav>` or `--test-mic <seconds>`):
@@ -107,6 +109,7 @@ final class AppModel {
         testAudioURL = audioURL
         testExitAfter = exitAfter
         micTestDuration = micDuration
+        testPlayback = arguments.contains("--test-play")
         testAudioMode = audioURL != nil
 
         alwaysOnTop = UserDefaults.standard.bool(forKey: Keys.alwaysOnTop)
@@ -567,6 +570,9 @@ final class AppModel {
             if index == entries.count - 1 {
                 bumpFeedScroll(animated: true)
             }
+            if testPlayback {
+                playTranslation(for: entries[index])
+            }
         case .failure(let error):
             entries[index].translation = .failed("Translation didn't come through.")
             DebugLog.write("translation failure for \(id): \(error)")
@@ -579,6 +585,13 @@ final class AppModel {
         entries[index].translation = .pending
         let entry = entries[index]
         translation.enqueueFinal(id: entry.id, language: entry.sourceLanguage, text: entry.sourceText)
+    }
+
+    /// Speaks the translation of a finished entry aloud (never the original line), or stops it
+    /// if that entry is already playing.
+    func playTranslation(for entry: ConversationEntry) {
+        guard let translated = entry.translation.translatedText else { return }
+        speaker.toggle(entryID: entry.id, text: translated, language: entry.sourceLanguage.other)
     }
 
     func translationConfig(for language: CallLanguage) -> TranslationSession.Configuration {
@@ -653,6 +666,7 @@ final class AppModel {
     // MARK: - Conversation actions
 
     func clearConversation() {
+        speaker.stop()
         entries.removeAll()
         livePartial = nil
         resetLiveState()

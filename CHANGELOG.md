@@ -3,6 +3,23 @@
 All notable changes to Köprü are documented in this file. Releases use
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-20
+
+### Added
+
+- Play button on every translated card: speaks only the translation aloud (never the original
+  line) with the system voice for the translation's language. While a line is playing the button
+  turns into a tinted *Playing* stop control; playing another line or clearing the feed stops
+  the current playback. Also available from the card's context menu (*Play Translation* /
+  *Stop Playing*).
+- Developer flag `--test-play`: with `--test-audio`, automatically plays each final translation as
+  soon as it arrives (used to smoke-test playback in both directions).
+
+### Changed
+
+- The settings popover now shows the running app version from the bundle instead of a hardcoded
+  label.
+
 ## [1.0.0] — 2026-12-20
 
 First public release.

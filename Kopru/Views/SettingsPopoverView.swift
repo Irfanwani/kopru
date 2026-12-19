@@ -10,7 +10,7 @@ struct SettingsPopoverView: View {
                     .font(.kopruRounded(17, .bold))
                     .foregroundStyle(.white)
                 Spacer()
-                Text("Köprü 1.0")
+                Text("Köprü \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
                     .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                     .foregroundStyle(Theme.textTertiary)
             }

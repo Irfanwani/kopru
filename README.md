@@ -35,6 +35,9 @@ Apple’s Speech and Translation frameworks.
   conversation card with the original and its translation.
 - **Built for a call on speaker.** Voice-activity detection cuts at natural pauses (~380 ms) and
   forces a cut every ~10 s during long monologues so translation never stalls behind a monologue.
+- **Hear the translation.** Every translated card has a play button that speaks just the
+  translation aloud in its language (English or Turkish system voice) — never the original line.
+  Click again to stop, or play a different card to switch.
 - **Stays out of the way.** Compact fixed-size 480×780 window, always-on-top pin, copy buttons on
   every card, microphone picker, and a one-click *Clear conversation*.
 - **Private by design.** No network code, no analytics, no accounts. Audio is processed in memory
@@ -63,7 +66,7 @@ silicon.
 
 ### Manual download
 
-1. Download the latest `Kopru-1.0.0.dmg` from
+1. Download the latest `Kopru-<version>.dmg` from
    [Releases](https://github.com/Irfanwani/kopru/releases/latest).
 2. Open the DMG and drag **Köprü.app** into *Applications*.
 3. Launch Köprü. The build is ad-hoc signed and not notarized, so if macOS warns about an app
@@ -92,7 +95,8 @@ Other controls:
 | 📌 pin (or ⌘⇧T) | Keep the Köprü window floating above other windows |
 | 🗑 trash (or ⌘⇧⌫) | Clear the conversation feed |
 | ⚙ gear | Settings: always-on-top, microphone access shortcut, translation engine status & retry |
-| Copy button on a card | Copy the translation (right-click for *Copy Translation* / *Copy Original*) |
+| Play button on a card | Speak the translation aloud (not the original line) in the system voice for the translation’s language; click again to stop |
+| Copy button on a card | Copy the translation (right-click for *Copy Translation* / *Copy Original* / *Play Translation*) |
 | Retry on a failed card | Re-run translation for that one line |
 
 ## How it works
@@ -169,7 +173,7 @@ xcodebuild test -project Kopru.xcodeproj -scheme Kopru -derivedDataPath build/De
 # Release build -> build/Kopru.app (signed and verified):
 ./scripts/build.sh
 
-# Release build + dist/Kopru-1.0.0.dmg and Kopru-1.0.0.dmg.sha256:
+# Release build + dist/Kopru-<version>.dmg and Kopru-<version>.dmg.sha256:
 ./scripts/package.sh
 ```
 
@@ -194,6 +198,7 @@ example `open -n build/Kopru.app --args --debug-log /tmp/kopru.log --test-audio 
 | `--debug-verbose` | Also log every raw live/final recognizer result with its audio range |
 | `--test-audio <wav>` | Feed a WAV file in real time instead of the microphone, auto-starting once ready |
 | `--test-mic <seconds>` | Use the real microphone, auto-starting and stopping after `<seconds>` |
+| `--test-play` | With `--test-audio`, play each final translation aloud as soon as it arrives |
 | `--test-exit-after <seconds>` | With a test flag, quit that long after the session stops |
 
 ## Project layout
@@ -216,6 +221,7 @@ kopru/
 │  │  ├─ SpeechRecognizer.swift    SpeechAnalyzer + dual DictationTranscriber pipeline
 │  │  ├─ LanguageHeuristics.swift  Stop-word evidence, confidence arbitration, cleanup
 │  │  ├─ TranslationCoordinator.swift  Direct + hosted translation sessions and queues
+│  │  ├─ SpeechPlayer.swift         Speaks translated lines aloud with system voices
 │  │  └─ DebugLog.swift            Optional file logging for tests
 │  ├─ Views/                       SwiftUI interface (dark, fixed 480×780 window)
 │  └─ Resources/                   Info.plist, asset catalog, app icon
