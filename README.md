@@ -1,0 +1,228 @@
+# Köprü — live English ⇄ Türkçe call translator for Mac
+
+Köprü (“bridge” in Turkish) is a small native macOS app that sits beside your phone during a call.
+It continuously listens to the speaker audio, works out whether each utterance is **English** or
+**Türkçe** on its own, and translates every line in both directions in real time — no buttons to
+press mid-call, no language switcher, no accounts, no API keys. Everything runs on-device with
+Apple’s Speech and Translation frameworks.
+
+```
+┌──────────────────────────────────────────────┐
+│  köprü  ● LIVE                     📌  🗑  ⚙ │
+│                                              │
+│  ┌ EN → TR ─────────────────────── 00:09 ─┐  │
+│  │ Hello, it is so nice to finally …      │  │
+│  │ Merhaba, sonunda seninle tanışmak …    │  │
+│  └────────────────────────────────────────┘  │
+│  ┌ TR → EN  Live ─────────────────────────┐  │
+│  │ Merhaba sonunda tanıştığımıza çok …    │  │
+│  │ Hello, I'm so glad we finally met.     │  │
+│  └────────────────────────────────────────┘  │
+│  ▁▃▅▇▅▃▁  Hearing Türkçe         00:15     │
+│  [ MacBook Air Microphone ▾ ] [ ■ Stop ]    │
+└──────────────────────────────────────────────┘
+```
+
+## Highlights
+
+- **Continuous, hands-free session.** Press *Start listening* once (⌘↩). Köprü keeps listening
+  until you stop it, across as many turns and speaker changes as the call needs.
+- **Automatic language detection per utterance.** Two on-device dictation recognizers (English and
+  Turkish) listen to the same audio; the app arbitrates between them using transcription confidence
+  and language evidence, then translates in the matching direction.
+- **Live previews + settled cards.** While someone is still talking, a live card shows the growing
+  transcript and a streaming translation preview. When they pause, the line settles into a
+  conversation card with the original and its translation.
+- **Built for a call on speaker.** Voice-activity detection cuts at natural pauses (~380 ms) and
+  forces a cut every ~10 s during long monologues so translation never stalls behind a monologue.
+- **Stays out of the way.** Compact fixed-size 480×780 window, always-on-top pin, copy buttons on
+  every card, microphone picker, and a one-click *Clear conversation*.
+- **Private by design.** No network code, no analytics, no accounts. Audio is processed in memory
+  on this Mac and never stored.
+
+## Requirements
+
+- A Mac with Apple silicon running **macOS 26 or later** (developed and tested on macOS 27).
+- On-device dictation assets for English (US) and Turkish (Türkiye). Köprü checks for them at
+  launch and downloads them through the system if they are missing.
+- Apple’s on-device English ⇄ Turkish translation models. If the language pair isn’t installed yet,
+  macOS downloads it automatically (a system prompt may appear on first run).
+- A microphone the Mac can hear the phone through (built-in mic, Continuity microphone, or a USB /
+  interface input).
+
+## Install
+
+1. Open `dist/Kopru-1.0.0.dmg` and drag **Köprü.app** into *Applications* (or unzip
+   `dist/Kopru-1.0.0.zip` and move `Kopru.app` there).
+2. Launch Köprü. The build is ad-hoc signed, so if macOS warns about an app from the internet,
+   right-click the app → *Open* the first time (or allow it under *System Settings › Privacy &
+   Security*).
+3. When you start your first session, allow **Microphone** access. If you previously denied it,
+   the app shows an *Open Settings* button that jumps straight to the right pane.
+
+## Using Köprü
+
+1. Put your phone on **speaker** close to the Mac.
+2. Pick your microphone in the bottom-left chip (the system default is used unless you choose one).
+3. Press **Start listening** (or ⌘↩).
+4. Talk normally. Each finished utterance appears as a card:
+   - **EN → TR** (teal) for English speech, with the Turkish translation underneath.
+   - **TR → EN** (coral) for Turkish speech, with the English translation underneath.
+   - The dot next to *Listening* / *Hearing English* / *Hearing Türkçe* shows what is being heard
+     right now, and the equalizer responds to the microphone level.
+5. Press **Stop** (⌘↩) when the call is over. Whatever was being said is flushed and translated
+   before the session ends; the conversation stays on screen for reference.
+
+Other controls:
+
+| Control | What it does |
+| --- | --- |
+| 📌 pin (or ⌘⇧T) | Keep the Köprü window floating above other windows |
+| 🗑 trash (or ⌘⇧⌫) | Clear the conversation feed |
+| ⚙ gear | Settings: always-on-top, microphone access shortcut, translation engine status & retry |
+| Copy button on a card | Copy the translation (right-click for *Copy Translation* / *Copy Original*) |
+| Retry on a failed card | Re-run translation for that one line |
+
+## How it works
+
+```
+Microphone ─► AVAudioEngine tap ─► AVAudioConverter ─► 16 kHz mono Int16
+                                                          │
+                          ┌───────────────────────────────┤
+                          ▼                               ▼
+                 VoiceActivityTracker            SpeechAnalyzer
+          (10 ms frames, noise floor,       ┌───────────┴────────────┐
+           pause cuts, 10 s forced cuts)    │ DictationTranscriber   │ DictationTranscriber
+                                            │ en_US                  │ tr_TR
+                                            └───────────┬────────────┘
+                                                        ▼
+                                       Language arbitration (per utterance)
+                                  confidence + stop-word / suffix evidence + hysteresis
+                                                        │
+                         ┌──────────────────────────────┼──────────────────────────────┐
+                         ▼                                                             ▼
+             Final translation (EN→TR / TR→EN)                        Live preview translations
+             Apple Translation framework                              (separate sessions, lagging prefix)
+```
+
+**Speech recognition.** `SpeechAnalyzer` runs two `DictationTranscriber` modules (`en_US`, `tr_TR`)
+over the same audio stream, configured for punctuation, volatile results, transcription confidence
+and audio time ranges. Turkish dictation casing quirks (e.g. `tANIştIğıMıZa`) are repaired, stray
+spaces before punctuation removed, and the first letter capitalized.
+
+**Finding utterance boundaries.** A small energy-based VAD learns the room’s noise floor during the
+first 250 ms, ignores blips shorter than 280 ms, ends an utterance after ~380 ms of quiet (cutting
+at the end of the last speech frame so trailing silence is skipped), and forces a cut every 10 s of
+continuous speech. Each cut calls `analyzer.finalize(through:)`. A guard drops hallucinated finals
+produced by sub-0.55 s slivers left over when a forced cut lands mid-word.
+
+**Deciding who was speaking.** Each recognizer finalizes every segment, so a segment produces an
+English and a Turkish hypothesis. Finals that end within 0.45 s of each other are paired and scored:
+the higher mean transcription confidence wins, nudged by language evidence — English function
+words vs. Turkish stop-words (suffix-aware, so `İstanbul'u` counts via its stem `istanbul`) and
+Turkish-specific letters (`ğ ı ş ö ç ü`). A solo final needs stronger confidence, and if a final
+arrives without confidence attributes at all, text evidence stands in for the score. Stale and
+duplicate finals (e.g. “And.” → “Ve.” fragments) are filtered.
+
+**Live partials.** Volatile results from both recognizers compete with hysteresis: the language
+already on screen and the last finalized speaker get a bonus, so a noisy volatile from the wrong
+recognizer cannot flip the card. Two-word blips with zero recognizable words (the wrong recognizer
+warming up, like “Hari Ka” for “harika”) are held back until there is real evidence.
+
+**Translation.** Four direct `TranslationSession(installedSource:target:)` lanes are created at
+launch — EN→TR finals, TR→EN finals, EN→TR previews, TR→EN previews. Final utterances never wait
+behind a live preview, and each direction translates in parallel. A hidden `.translationTask`
+fallback host per lane is armed automatically if a language pair isn’t installed yet or a session
+drops, so `prepareTranslation()` can trigger the system download. Live previews are throttled to
+one request per 0.55 s and the newest result is shown even if the transcript has grown a few words
+past the translated prefix (dimmed until a fresher preview arrives).
+
+## Building from source
+
+Requirements: Xcode 26+ (27 tested), [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+(`brew install xcodegen`).
+
+```bash
+cd kopru
+xcodegen generate                     # regenerate Kopru.xcodeproj from project.yml
+open Kopru.xcodeproj                  # or build from the command line:
+
+xcodebuild -project Kopru.xcodeproj -scheme Kopru -configuration Debug \
+  -derivedDataPath build/DerivedData build
+
+# Run the unit tests (language arbitration, live-choice rules, VAD):
+xcodebuild test -project Kopru.xcodeproj -scheme Kopru -derivedDataPath build/DerivedData \
+  -destination 'platform=macOS'
+
+# Release build + dist/Kopru.app, Kopru-1.0.0.zip and Kopru-1.0.0.dmg:
+./scripts/build.sh
+```
+
+The app has no third-party dependencies, no sandbox, and is signed ad-hoc (`CODE_SIGN_IDENTITY=-`).
+For distribution to other Macs, set a Developer ID team in `project.yml` and enable hardened
+runtime + notarization.
+
+### Developer / test flags
+
+Köprü accepts a few launch arguments used by the smoke tests. Pass them to the executable, for
+example `open -n dist/Kopru.app --args --debug-log /tmp/kopru.log --test-audio /tmp/convo.wav --test-exit-after 4`:
+
+| Flag | Purpose |
+| --- | --- |
+| `--debug-log <path>` | Write timestamped diagnostics to a file |
+| `--debug-verbose` | Also log every raw live/final recognizer result with its audio range |
+| `--test-audio <wav>` | Feed a WAV file in real time instead of the microphone, auto-starting once ready |
+| `--test-mic <seconds>` | Use the real microphone, auto-starting and stopping after `<seconds>` |
+| `--test-exit-after <seconds>` | With a test flag, quit that long after the session stops |
+
+## Project layout
+
+```
+kopru/
+├─ project.yml                     XcodeGen project spec (app + unit tests)
+├─ Kopru/
+│  ├─ App/
+│  │  ├─ KopruApp.swift            Window scene, menu commands, app delegate
+│  │  └─ AppModel.swift            State, permissions, session lifecycle, translation glue
+│  ├─ Models/
+│  │  ├─ CallLanguage.swift        English / Türkçe metadata and locales
+│  │  ├─ ConversationEntry.swift   Feed cards and the live partial model
+│  │  └─ AudioInputDevice.swift    Microphone descriptor
+│  ├─ Services/
+│  │  ├─ AudioCapture.swift        AVAudioEngine tap + conversion to 16 kHz mono
+│  │  ├─ AudioDevices.swift        CoreAudio input device enumeration
+│  │  ├─ VoiceActivityTracker.swift  VAD, cut rules, level helpers
+│  │  ├─ SpeechRecognizer.swift    SpeechAnalyzer + dual DictationTranscriber pipeline
+│  │  ├─ LanguageHeuristics.swift  Stop-word evidence, confidence arbitration, cleanup
+│  │  ├─ TranslationCoordinator.swift  Direct + hosted translation sessions and queues
+│  │  └─ DebugLog.swift            Optional file logging for tests
+│  ├─ Views/                       SwiftUI interface (dark, fixed 480×780 window)
+│  └─ Resources/                   Info.plist, asset catalog, app icon
+├─ KopruTests/                     XCTest unit tests
+├─ scripts/
+│  ├─ build.sh                     Release build + packaging
+│  └─ make_icon.swift              Generates the app icon PNGs
+├─ dist/                           Packaged app, zip and dmg
+└─ build/                          DerivedData and build logs (not shipped)
+```
+
+## Privacy
+
+- Microphone audio is converted in memory, fed to Apple’s on-device speech models and discarded.
+- Recognized text is translated with Apple’s Translation framework on the Mac.
+- Köprü itself makes no network requests and stores no conversation history; only your
+  microphone choice and the always-on-top preference are saved in `UserDefaults`.
+- First-run model downloads, if macOS needs them, are handled by the system frameworks.
+
+## Troubleshooting
+
+- **“Köprü needs microphone access…”** — allow microphone access in *System Settings › Privacy &
+  Security › Microphone*, then press *Start listening* again.
+- **Stuck on “Preparing models” or “Warming up translation”** — check the internet connection for
+  the one-time on-device model download; open Settings (⚙) to see translation engine status and
+  retry a direction.
+- **Nothing appears while on a call** — make sure the phone is on speaker near the selected
+  microphone; pick a different input in the microphone chip if needed. The equalizer next to the
+  status label moves when Köprü hears sound.
+- **Phone call audio is quiet** — raise the call volume a little; classic phone-call routing on
+  speaker is usually loud enough for the built-in mic at arm’s length.

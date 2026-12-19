@@ -1,0 +1,539 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0F312A192702B36BBB24FCF5 /* EntryCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6899EB0783350998AB66FBBA /* EntryCardView.swift */; };
+		19BC6DF478A9245E0E7A1C84 /* HeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04B3F4F13BE3286605C8A285 /* HeaderView.swift */; };
+		1EB921854FF79D3AF087227C /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCD281B8A7C36E549D021BAD /* RootView.swift */; };
+		20401524F3CB5D32F8F9E7AF /* ConversationEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF40206524A425CD22E74EC4 /* ConversationEntry.swift */; };
+		38D9B330D30D7726C35D96ED /* AudioDevices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B487ADB739D0EE0C7192C665 /* AudioDevices.swift */; };
+		4D88EE10922143BA92476EBC /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 627F755DEDDCA70A0816AD43 /* Theme.swift */; };
+		552B3EA5AF3F9BEDBC7C5024 /* LanguageHeuristics.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC012002A3404E09B7971A64 /* LanguageHeuristics.swift */; };
+		592011F15D2D609C3EC0B5FA /* LanguageHeuristicsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DEC376D0C9639066B3B3D9B /* LanguageHeuristicsTests.swift */; };
+		5D095D6EAF774B195D5D10D7 /* AudioInputDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69C82D20D96F6120B93F11E7 /* AudioInputDevice.swift */; };
+		5DE3EB9CA5830C841ACD2D55 /* KopruApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 777FBA5AF0FD1C360D3D15A6 /* KopruApp.swift */; };
+		807D6818D882569F9CC921D4 /* VoiceActivityTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A98F7513E89B6D553A7512C3 /* VoiceActivityTracker.swift */; };
+		818A95F0BCD457759182AF3B /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 627F755DEDDCA70A0816AD43 /* Theme.swift */; };
+		842C7F18AB5C25B80F336C39 /* CallLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC60BEF5721594FE46BC6266 /* CallLanguage.swift */; };
+		85DEDC552E333A2790E7393E /* TranslationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 824263268445A99FEA8AB30A /* TranslationCoordinator.swift */; };
+		8645344D09796DDEB1870164 /* CallLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC60BEF5721594FE46BC6266 /* CallLanguage.swift */; };
+		8939597EE1B8619F48C0A4CE /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD4AB085CEAA121AB91E6BB3 /* Components.swift */; };
+		8A9F5228807BC44160D0242B /* SpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A05A7A6CF0634581AF6A499 /* SpeechRecognizer.swift */; };
+		AC38CF232FCA99BE286D0904 /* AudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 245B0BB541AF66272CAF6325 /* AudioCapture.swift */; };
+		D187BF6E51D6CA41682FC731 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92087C2FAA0DC4F64C0C3C9 /* EmptyStateView.swift */; };
+		D21897C574594E076F3727FC /* VoiceActivityTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2964F22152F9C28E6731ABFF /* VoiceActivityTrackerTests.swift */; };
+		D72140E07BC659D32EC498E4 /* DebugLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4009AE77E26759F53113FBB7 /* DebugLog.swift */; };
+		D9598916DE62644D859266BE /* SettingsPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73C36340386337E1E49A461D /* SettingsPopoverView.swift */; };
+		DD2E165D350B198209EDE281 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FAD5AF2A35D11F05005D725 /* AppModel.swift */; };
+		E25EB25169CB073FE7F4E17D /* VoiceActivityTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A98F7513E89B6D553A7512C3 /* VoiceActivityTracker.swift */; };
+		E4D743D5F4D5EF6F414C7487 /* LanguageHeuristics.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC012002A3404E09B7971A64 /* LanguageHeuristics.swift */; };
+		F32C01479C745C8381FDDE1E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C4AD84C5F493F090DBDB3E0D /* Assets.xcassets */; };
+		FAEBBE6DF8A799D328604076 /* BottomDockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A667B17C5DD226C9C740FCB4 /* BottomDockView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		04B3F4F13BE3286605C8A285 /* HeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeaderView.swift; sourceTree = "<group>"; };
+		245B0BB541AF66272CAF6325 /* AudioCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCapture.swift; sourceTree = "<group>"; };
+		2964F22152F9C28E6731ABFF /* VoiceActivityTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceActivityTrackerTests.swift; sourceTree = "<group>"; };
+		4009AE77E26759F53113FBB7 /* DebugLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLog.swift; sourceTree = "<group>"; };
+		4A05A7A6CF0634581AF6A499 /* SpeechRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognizer.swift; sourceTree = "<group>"; };
+		627F755DEDDCA70A0816AD43 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		6899EB0783350998AB66FBBA /* EntryCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryCardView.swift; sourceTree = "<group>"; };
+		69C82D20D96F6120B93F11E7 /* AudioInputDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioInputDevice.swift; sourceTree = "<group>"; };
+		73C36340386337E1E49A461D /* SettingsPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPopoverView.swift; sourceTree = "<group>"; };
+		777FBA5AF0FD1C360D3D15A6 /* KopruApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KopruApp.swift; sourceTree = "<group>"; };
+		824263268445A99FEA8AB30A /* TranslationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationCoordinator.swift; sourceTree = "<group>"; };
+		8DEC376D0C9639066B3B3D9B /* LanguageHeuristicsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageHeuristicsTests.swift; sourceTree = "<group>"; };
+		94B7D86493D865C03C75C76B /* KopruTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KopruTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9FAD5AF2A35D11F05005D725 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		A667B17C5DD226C9C740FCB4 /* BottomDockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomDockView.swift; sourceTree = "<group>"; };
+		A92087C2FAA0DC4F64C0C3C9 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		A98F7513E89B6D553A7512C3 /* VoiceActivityTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceActivityTracker.swift; sourceTree = "<group>"; };
+		B487ADB739D0EE0C7192C665 /* AudioDevices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioDevices.swift; sourceTree = "<group>"; };
+		BC60BEF5721594FE46BC6266 /* CallLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallLanguage.swift; sourceTree = "<group>"; };
+		C4AD84C5F493F090DBDB3E0D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CC012002A3404E09B7971A64 /* LanguageHeuristics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageHeuristics.swift; sourceTree = "<group>"; };
+		CF40206524A425CD22E74EC4 /* ConversationEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationEntry.swift; sourceTree = "<group>"; };
+		DD4AB085CEAA121AB91E6BB3 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		EA720D755F0787917A09443A /* Kopru.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kopru.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FCD281B8A7C36E549D021BAD /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		338A084553D299B1F7F4769F = {
+			isa = PBXGroup;
+			children = (
+				F5AC2C37160A01A3DC0F159D /* Kopru */,
+				A40D1BED7A4C445368F74D2F /* KopruTests */,
+				E1C86E4224BFF1920D4EB584 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4F763EF7F793C8601B114787 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				245B0BB541AF66272CAF6325 /* AudioCapture.swift */,
+				B487ADB739D0EE0C7192C665 /* AudioDevices.swift */,
+				4009AE77E26759F53113FBB7 /* DebugLog.swift */,
+				CC012002A3404E09B7971A64 /* LanguageHeuristics.swift */,
+				4A05A7A6CF0634581AF6A499 /* SpeechRecognizer.swift */,
+				824263268445A99FEA8AB30A /* TranslationCoordinator.swift */,
+				A98F7513E89B6D553A7512C3 /* VoiceActivityTracker.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		524200A2C6234226BAFD8ED8 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9FAD5AF2A35D11F05005D725 /* AppModel.swift */,
+				777FBA5AF0FD1C360D3D15A6 /* KopruApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		547B8A6BD14215C31BDD5306 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				69C82D20D96F6120B93F11E7 /* AudioInputDevice.swift */,
+				BC60BEF5721594FE46BC6266 /* CallLanguage.swift */,
+				CF40206524A425CD22E74EC4 /* ConversationEntry.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		A40D1BED7A4C445368F74D2F /* KopruTests */ = {
+			isa = PBXGroup;
+			children = (
+				8DEC376D0C9639066B3B3D9B /* LanguageHeuristicsTests.swift */,
+				2964F22152F9C28E6731ABFF /* VoiceActivityTrackerTests.swift */,
+			);
+			path = KopruTests;
+			sourceTree = "<group>";
+		};
+		B89A6803B62A56B5884CF567 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				C4AD84C5F493F090DBDB3E0D /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		E1C86E4224BFF1920D4EB584 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				EA720D755F0787917A09443A /* Kopru.app */,
+				94B7D86493D865C03C75C76B /* KopruTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F5AC2C37160A01A3DC0F159D /* Kopru */ = {
+			isa = PBXGroup;
+			children = (
+				524200A2C6234226BAFD8ED8 /* App */,
+				547B8A6BD14215C31BDD5306 /* Models */,
+				B89A6803B62A56B5884CF567 /* Resources */,
+				4F763EF7F793C8601B114787 /* Services */,
+				FE9B44F615A117E7867D12FA /* Views */,
+			);
+			path = Kopru;
+			sourceTree = "<group>";
+		};
+		FE9B44F615A117E7867D12FA /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				A667B17C5DD226C9C740FCB4 /* BottomDockView.swift */,
+				DD4AB085CEAA121AB91E6BB3 /* Components.swift */,
+				A92087C2FAA0DC4F64C0C3C9 /* EmptyStateView.swift */,
+				6899EB0783350998AB66FBBA /* EntryCardView.swift */,
+				04B3F4F13BE3286605C8A285 /* HeaderView.swift */,
+				FCD281B8A7C36E549D021BAD /* RootView.swift */,
+				73C36340386337E1E49A461D /* SettingsPopoverView.swift */,
+				627F755DEDDCA70A0816AD43 /* Theme.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		6E7A9280E897CC55B3E44033 /* Kopru */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 393192728DF1DC73B93DE654 /* Build configuration list for PBXNativeTarget "Kopru" */;
+			buildPhases = (
+				208D877833C6C3E966895A37 /* Sources */,
+				DF4E525F7AD0539C147C4FBF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Kopru;
+			packageProductDependencies = (
+			);
+			productName = Kopru;
+			productReference = EA720D755F0787917A09443A /* Kopru.app */;
+			productType = "com.apple.product-type.application";
+		};
+		9CAD5ACA3F8FE51B3F945BC8 /* KopruTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CFB848544A85885C5BAC1DB2 /* Build configuration list for PBXNativeTarget "KopruTests" */;
+			buildPhases = (
+				6DA30707AC13789B4C15BF24 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KopruTests;
+			packageProductDependencies = (
+			);
+			productName = KopruTests;
+			productReference = 94B7D86493D865C03C75C76B /* KopruTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B4A51E877425DA106CBAFDAC /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					6E7A9280E897CC55B3E44033 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					9CAD5ACA3F8FE51B3F945BC8 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = C76DE069028F8F348E3857EE /* Build configuration list for PBXProject "Kopru" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 338A084553D299B1F7F4769F;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E1C86E4224BFF1920D4EB584 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				6E7A9280E897CC55B3E44033 /* Kopru */,
+				9CAD5ACA3F8FE51B3F945BC8 /* KopruTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		DF4E525F7AD0539C147C4FBF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F32C01479C745C8381FDDE1E /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		208D877833C6C3E966895A37 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DD2E165D350B198209EDE281 /* AppModel.swift in Sources */,
+				AC38CF232FCA99BE286D0904 /* AudioCapture.swift in Sources */,
+				38D9B330D30D7726C35D96ED /* AudioDevices.swift in Sources */,
+				5D095D6EAF774B195D5D10D7 /* AudioInputDevice.swift in Sources */,
+				FAEBBE6DF8A799D328604076 /* BottomDockView.swift in Sources */,
+				842C7F18AB5C25B80F336C39 /* CallLanguage.swift in Sources */,
+				8939597EE1B8619F48C0A4CE /* Components.swift in Sources */,
+				20401524F3CB5D32F8F9E7AF /* ConversationEntry.swift in Sources */,
+				D72140E07BC659D32EC498E4 /* DebugLog.swift in Sources */,
+				D187BF6E51D6CA41682FC731 /* EmptyStateView.swift in Sources */,
+				0F312A192702B36BBB24FCF5 /* EntryCardView.swift in Sources */,
+				19BC6DF478A9245E0E7A1C84 /* HeaderView.swift in Sources */,
+				5DE3EB9CA5830C841ACD2D55 /* KopruApp.swift in Sources */,
+				E4D743D5F4D5EF6F414C7487 /* LanguageHeuristics.swift in Sources */,
+				1EB921854FF79D3AF087227C /* RootView.swift in Sources */,
+				D9598916DE62644D859266BE /* SettingsPopoverView.swift in Sources */,
+				8A9F5228807BC44160D0242B /* SpeechRecognizer.swift in Sources */,
+				818A95F0BCD457759182AF3B /* Theme.swift in Sources */,
+				85DEDC552E333A2790E7393E /* TranslationCoordinator.swift in Sources */,
+				807D6818D882569F9CC921D4 /* VoiceActivityTracker.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6DA30707AC13789B4C15BF24 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8645344D09796DDEB1870164 /* CallLanguage.swift in Sources */,
+				552B3EA5AF3F9BEDBC7C5024 /* LanguageHeuristics.swift in Sources */,
+				592011F15D2D609C3EC0B5FA /* LanguageHeuristicsTests.swift in Sources */,
+				4D88EE10922143BA92476EBC /* Theme.swift in Sources */,
+				E25EB25169CB073FE7F4E17D /* VoiceActivityTracker.swift in Sources */,
+				D21897C574594E076F3727FC /* VoiceActivityTrackerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		433ECF4A1786EA6D76B9D6FB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Kopru/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.irfanwani.kopru;
+				PRODUCT_NAME = Kopru;
+				SDKROOT = macosx;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Debug;
+		};
+		60BF76C5D333391F86C7F055 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		6E08358B91019F0990016DBE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.irfanwani.kopru.tests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		B9A8B367BA354BBF46808D7C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Kopru/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.irfanwani.kopru;
+				PRODUCT_NAME = Kopru;
+				SDKROOT = macosx;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Release;
+		};
+		F4D92760D488867BFA2F819E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F8CA84CC3DD3B4A792B0B45F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.irfanwani.kopru.tests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		393192728DF1DC73B93DE654 /* Build configuration list for PBXNativeTarget "Kopru" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				433ECF4A1786EA6D76B9D6FB /* Debug */,
+				B9A8B367BA354BBF46808D7C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C76DE069028F8F348E3857EE /* Build configuration list for PBXProject "Kopru" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F4D92760D488867BFA2F819E /* Debug */,
+				60BF76C5D333391F86C7F055 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CFB848544A85885C5BAC1DB2 /* Build configuration list for PBXNativeTarget "KopruTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6E08358B91019F0990016DBE /* Debug */,
+				F8CA84CC3DD3B4A792B0B45F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B4A51E877425DA106CBAFDAC /* Project object */;
+}
