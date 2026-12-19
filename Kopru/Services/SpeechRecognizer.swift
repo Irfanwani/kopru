@@ -139,7 +139,10 @@ final class SpeechRecognizer: @unchecked Sendable {
             }
         })
 
+        // `ignoresResourceLimits` only exists in the macOS 27 SDK (Xcode 27+). Gate it on the
+        // compiler so the project still builds with Xcode 26 and the macOS 26 SDK.
         let options: SpeechAnalyzer.Options
+        #if compiler(>=6.4)
         if #available(macOS 27.0, *) {
             options = SpeechAnalyzer.Options(
                 priority: .userInitiated,
@@ -149,6 +152,9 @@ final class SpeechRecognizer: @unchecked Sendable {
         } else {
             options = SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .processLifetime)
         }
+        #else
+        options = SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .processLifetime)
+        #endif
 
         let analyzer = SpeechAnalyzer(
             inputSequence: stream,
