@@ -10,8 +10,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MACOSX_DEPLOYMENT_TARGET: "26.0"
-    MARKETING_VERSION: "1.1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "1.2.0"
+    CURRENT_PROJECT_VERSION: "3"
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
     DEVELOPMENT_TEAM: ""
@@ -48,6 +48,7 @@ targets:
       # runs without launching the app, window server or speech models.
       - path: Kopru/Services/LanguageHeuristics.swift
       - path: Kopru/Services/VoiceActivityTracker.swift
+      - path: Kopru/Services/RepeatFilter.swift
       - path: Kopru/Models/CallLanguage.swift
       - path: Kopru/Views/Theme.swift
     settings:

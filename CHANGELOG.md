@@ -3,6 +3,22 @@
 All notable changes to Köprü are documented in this file. Releases use
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-12-20
+
+### Added
+
+- Optional **Skip repeated lines** setting in Settings (off by default). When enabled, a
+  recognized line that repeats the last message or its translation is skipped instead of being
+  added and translated back — useful when you read or play the translation aloud for the other
+  person and the microphone hears it again.
+  - Repeats tolerate punctuation, casing, Turkish characters/apostrophes and small recognition
+    differences; substantial fragments and cut-off tails of a played translation are ignored too.
+  - A repeated line followed by new content is still translated, and short common phrases are not
+    treated as echoes on their own.
+  - While an echo is being spoken, the live card and preview translation are suppressed.
+- Developer flag `--test-skip-repeats`: force the repeat filter on for one run without changing
+  the saved setting.
+
 ## [1.1.0] — 2026-12-20
 
 ### Added

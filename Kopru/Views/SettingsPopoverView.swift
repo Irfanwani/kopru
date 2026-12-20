@@ -46,6 +46,20 @@ struct SettingsPopoverView: View {
                     .background(Capsule().fill(Theme.englishAccent.opacity(0.13)))
                     .overlay(Capsule().strokeBorder(Theme.englishAccent.opacity(0.32), lineWidth: 1))
                 }
+
+                settingsDivider
+
+                SettingsToggleRow(
+                    icon: "repeat",
+                    title: "Skip repeated lines",
+                    subtitle: "Ignore echoes of the last line or translation"
+                ) {
+                    Toggle("", isOn: $model.skipRepeatedMessages)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .tint(Theme.englishAccent)
+                }
             }
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)

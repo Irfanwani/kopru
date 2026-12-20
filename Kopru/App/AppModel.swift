@@ -20,6 +20,7 @@ final class AppModel {
     private enum Keys {
         static let deviceUID = "kopru.selectedDeviceUID"
         static let alwaysOnTop = "kopru.alwaysOnTop"
+        static let skipRepeatedMessages = "kopru.skipRepeatedMessages"
     }
 
     // MARK: - Observable UI state
@@ -48,6 +49,11 @@ final class AppModel {
     var alwaysOnTop: Bool = false {
         didSet { UserDefaults.standard.set(alwaysOnTop, forKey: Keys.alwaysOnTop) }
     }
+    /// Opt-in: ignore utterances that repeat the last line or its translation (e.g. reading or
+    /// playing the translation back into the microphone).
+    var skipRepeatedMessages: Bool = false {
+        didSet { UserDefaults.standard.set(skipRepeatedMessages, forKey: Keys.skipRepeatedMessages) }
+    }
     var showDevicePicker = false
     var showSettings = false
     var feedScrollToken = 0
@@ -74,10 +80,12 @@ final class AppModel {
     @ObservationIgnored private var sessionHasRun = false
     @ObservationIgnored private var lastPreviewRequestDate = Date.distantPast
     @ObservationIgnored private var lastPreviewRequestSource = ""
+    @ObservationIgnored private var suppressingRepeatedPartial = false
     @ObservationIgnored private let testAudioURL: URL?
     @ObservationIgnored private let testExitAfter: Double?
     @ObservationIgnored private let micTestDuration: Double?
     @ObservationIgnored private let testPlayback: Bool
+    @ObservationIgnored private let forceSkipRepeats: Bool
     let testAudioMode: Bool
 
     /// True for the developer test harnesses (`--test-audio <wav>` or `--test-mic <seconds>`):
@@ -110,9 +118,11 @@ final class AppModel {
         testExitAfter = exitAfter
         micTestDuration = micDuration
         testPlayback = arguments.contains("--test-play")
+        forceSkipRepeats = arguments.contains("--test-skip-repeats")
         testAudioMode = audioURL != nil
 
         alwaysOnTop = UserDefaults.standard.bool(forKey: Keys.alwaysOnTop)
+        skipRepeatedMessages = UserDefaults.standard.bool(forKey: Keys.skipRepeatedMessages)
         selectedDeviceUID = UserDefaults.standard.string(forKey: Keys.deviceUID)
 
         translation.onFinalResult = { [weak self] id, result in
@@ -456,7 +466,31 @@ final class AppModel {
     private func resetLiveState() {
         lastPreviewRequestSource = ""
         lastPreviewRequestDate = .distantPast
+        suppressingRepeatedPartial = false
         translation.cancelPreviews()
+    }
+
+    // MARK: - Repeat filter
+
+    /// True when the opt-in repeat filter is on (or a test harness forces it for this run).
+    private var repeatFilterEnabled: Bool { skipRepeatedMessages || forceSkipRepeats }
+
+    private func repeatMatch(for text: String) -> RepeatFilter.Match? {
+        guard repeatFilterEnabled, let last = entries.last else { return nil }
+        return RepeatFilter.match(
+            text,
+            lastMessage: last.sourceText,
+            lastTranslation: last.translation.translatedText
+        )
+    }
+
+    private func isEchoInProgress(_ text: String) -> Bool {
+        guard repeatFilterEnabled, let last = entries.last else { return false }
+        return RepeatFilter.isEchoInProgress(
+            text,
+            lastMessage: last.sourceText,
+            lastTranslation: last.translation.translatedText
+        )
     }
 
     private func bumpFeedScroll(animated: Bool) {
@@ -483,9 +517,24 @@ final class AppModel {
         guard sessionID == activeSessionID else { return }
         guard let partial else {
             livePartial = nil
+            suppressingRepeatedPartial = false
             return
         }
         let text = partial.text
+        // When the repeat filter is on, an echo of the last line (or its translation) should not
+        // flash up as a live card or trigger preview translations while it is being spoken.
+        if isEchoInProgress(text) {
+            if livePartial != nil {
+                livePartial = nil
+                resetLiveState()
+            }
+            if !suppressingRepeatedPartial {
+                suppressingRepeatedPartial = true
+                DebugLog.write("suppressing repeated partial \(partial.language.shortCode) | \(text)")
+            }
+            return
+        }
+        suppressingRepeatedPartial = false
         if var existing = livePartial, existing.language == partial.language {
             guard existing.sourceText != text else { return }
             existing.sourceText = text
@@ -542,6 +591,15 @@ final class AppModel {
 
     private func handleFinal(_ final: SpeechRecognizer.FinalUtterance, sessionID: UUID) {
         guard sessionID == activeSessionID else { return }
+        if let match = repeatMatch(for: final.text) {
+            livePartial = nil
+            resetLiveState()
+            DebugLog.write(String(
+                format: "skipped repeat of %@ %@ conf=%.2f | %@",
+                match.rawValue, final.language.shortCode, final.confidence, final.text
+            ))
+            return
+        }
         let entry = ConversationEntry(
             sourceLanguage: final.language,
             sourceText: final.text,

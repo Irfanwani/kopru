@@ -13,6 +13,7 @@
 		20401524F3CB5D32F8F9E7AF /* ConversationEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF40206524A425CD22E74EC4 /* ConversationEntry.swift */; };
 		313BE2234AB929CD67267A48 /* SpeechPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB5BE6D79DD4CDD1DA957F7 /* SpeechPlayer.swift */; };
 		38D9B330D30D7726C35D96ED /* AudioDevices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B487ADB739D0EE0C7192C665 /* AudioDevices.swift */; };
+		40A277C2B422402437BA93C2 /* RepeatFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9F7C722C606E58EF59F7BAB /* RepeatFilter.swift */; };
 		4D88EE10922143BA92476EBC /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 627F755DEDDCA70A0816AD43 /* Theme.swift */; };
 		552B3EA5AF3F9BEDBC7C5024 /* LanguageHeuristics.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC012002A3404E09B7971A64 /* LanguageHeuristics.swift */; };
 		592011F15D2D609C3EC0B5FA /* LanguageHeuristicsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DEC376D0C9639066B3B3D9B /* LanguageHeuristicsTests.swift */; };
@@ -26,6 +27,7 @@
 		8939597EE1B8619F48C0A4CE /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD4AB085CEAA121AB91E6BB3 /* Components.swift */; };
 		8A9F5228807BC44160D0242B /* SpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A05A7A6CF0634581AF6A499 /* SpeechRecognizer.swift */; };
 		AC38CF232FCA99BE286D0904 /* AudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 245B0BB541AF66272CAF6325 /* AudioCapture.swift */; };
+		BB0AD8293F8D6E93E7EA8FBB /* RepeatFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CDC5EACB1638C57DAB6E7E /* RepeatFilterTests.swift */; };
 		D187BF6E51D6CA41682FC731 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92087C2FAA0DC4F64C0C3C9 /* EmptyStateView.swift */; };
 		D21897C574594E076F3727FC /* VoiceActivityTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2964F22152F9C28E6731ABFF /* VoiceActivityTrackerTests.swift */; };
 		D72140E07BC659D32EC498E4 /* DebugLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4009AE77E26759F53113FBB7 /* DebugLog.swift */; };
@@ -33,6 +35,7 @@
 		DD2E165D350B198209EDE281 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FAD5AF2A35D11F05005D725 /* AppModel.swift */; };
 		E25EB25169CB073FE7F4E17D /* VoiceActivityTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A98F7513E89B6D553A7512C3 /* VoiceActivityTracker.swift */; };
 		E4D743D5F4D5EF6F414C7487 /* LanguageHeuristics.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC012002A3404E09B7971A64 /* LanguageHeuristics.swift */; };
+		E7AE971E428C6726908AE470 /* RepeatFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9F7C722C606E58EF59F7BAB /* RepeatFilter.swift */; };
 		F32C01479C745C8381FDDE1E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C4AD84C5F493F090DBDB3E0D /* Assets.xcassets */; };
 		FAEBBE6DF8A799D328604076 /* BottomDockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A667B17C5DD226C9C740FCB4 /* BottomDockView.swift */; };
 /* End PBXBuildFile section */
@@ -56,10 +59,12 @@
 		A92087C2FAA0DC4F64C0C3C9 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		A98F7513E89B6D553A7512C3 /* VoiceActivityTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceActivityTracker.swift; sourceTree = "<group>"; };
 		B487ADB739D0EE0C7192C665 /* AudioDevices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioDevices.swift; sourceTree = "<group>"; };
+		B9F7C722C606E58EF59F7BAB /* RepeatFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepeatFilter.swift; sourceTree = "<group>"; };
 		BC60BEF5721594FE46BC6266 /* CallLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallLanguage.swift; sourceTree = "<group>"; };
 		C4AD84C5F493F090DBDB3E0D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CC012002A3404E09B7971A64 /* LanguageHeuristics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageHeuristics.swift; sourceTree = "<group>"; };
 		CF40206524A425CD22E74EC4 /* ConversationEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationEntry.swift; sourceTree = "<group>"; };
+		D4CDC5EACB1638C57DAB6E7E /* RepeatFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepeatFilterTests.swift; sourceTree = "<group>"; };
 		DD4AB085CEAA121AB91E6BB3 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		EA720D755F0787917A09443A /* Kopru.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kopru.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EAB5BE6D79DD4CDD1DA957F7 /* SpeechPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechPlayer.swift; sourceTree = "<group>"; };
@@ -83,6 +88,7 @@
 				B487ADB739D0EE0C7192C665 /* AudioDevices.swift */,
 				4009AE77E26759F53113FBB7 /* DebugLog.swift */,
 				CC012002A3404E09B7971A64 /* LanguageHeuristics.swift */,
+				B9F7C722C606E58EF59F7BAB /* RepeatFilter.swift */,
 				EAB5BE6D79DD4CDD1DA957F7 /* SpeechPlayer.swift */,
 				4A05A7A6CF0634581AF6A499 /* SpeechRecognizer.swift */,
 				824263268445A99FEA8AB30A /* TranslationCoordinator.swift */,
@@ -114,6 +120,7 @@
 			isa = PBXGroup;
 			children = (
 				8DEC376D0C9639066B3B3D9B /* LanguageHeuristicsTests.swift */,
+				D4CDC5EACB1638C57DAB6E7E /* RepeatFilterTests.swift */,
 				2964F22152F9C28E6731ABFF /* VoiceActivityTrackerTests.swift */,
 			);
 			path = KopruTests;
@@ -270,6 +277,7 @@
 				19BC6DF478A9245E0E7A1C84 /* HeaderView.swift in Sources */,
 				5DE3EB9CA5830C841ACD2D55 /* KopruApp.swift in Sources */,
 				E4D743D5F4D5EF6F414C7487 /* LanguageHeuristics.swift in Sources */,
+				40A277C2B422402437BA93C2 /* RepeatFilter.swift in Sources */,
 				1EB921854FF79D3AF087227C /* RootView.swift in Sources */,
 				D9598916DE62644D859266BE /* SettingsPopoverView.swift in Sources */,
 				313BE2234AB929CD67267A48 /* SpeechPlayer.swift in Sources */,
@@ -287,6 +295,8 @@
 				8645344D09796DDEB1870164 /* CallLanguage.swift in Sources */,
 				552B3EA5AF3F9BEDBC7C5024 /* LanguageHeuristics.swift in Sources */,
 				592011F15D2D609C3EC0B5FA /* LanguageHeuristicsTests.swift in Sources */,
+				E7AE971E428C6726908AE470 /* RepeatFilter.swift in Sources */,
+				BB0AD8293F8D6E93E7EA8FBB /* RepeatFilterTests.swift in Sources */,
 				4D88EE10922143BA92476EBC /* Theme.swift in Sources */,
 				E25EB25169CB073FE7F4E17D /* VoiceActivityTracker.swift in Sources */,
 				D21897C574594E076F3727FC /* VoiceActivityTrackerTests.swift in Sources */,
@@ -350,7 +360,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
@@ -367,7 +377,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -452,7 +462,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
@@ -475,7 +485,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

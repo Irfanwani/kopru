@@ -38,6 +38,9 @@ Apple’s Speech and Translation frameworks.
 - **Hear the translation.** Every translated card has a play button that speaks just the
   translation aloud in its language (English or Turkish system voice) — never the original line.
   Click again to stop, or play a different card to switch.
+- **Optional echo guard.** Turn on *Skip repeated lines* in Settings to ignore lines that repeat
+  the last message or its translation — handy when you read or play the translation aloud and the
+  microphone hears it again. Off by default.
 - **Stays out of the way.** Compact fixed-size 480×780 window, always-on-top pin, copy buttons on
   every card, microphone picker, and a one-click *Clear conversation*.
 - **Private by design.** No network code, no analytics, no accounts. Audio is processed in memory
@@ -94,7 +97,8 @@ Other controls:
 | --- | --- |
 | 📌 pin (or ⌘⇧T) | Keep the Köprü window floating above other windows |
 | 🗑 trash (or ⌘⇧⌫) | Clear the conversation feed |
-| ⚙ gear | Settings: always-on-top, microphone access shortcut, translation engine status & retry |
+| ⚙ gear | Settings: always-on-top, microphone access shortcut, skip repeated lines, translation engine status & retry |
+| Settings → Skip repeated lines | Off by default. When on, ignore a line that repeats the last message or its translation (including fragments) instead of translating it back |
 | Play button on a card | Speak the translation aloud (not the original line) in the system voice for the translation’s language; click again to stop |
 | Copy button on a card | Copy the translation (right-click for *Copy Translation* / *Copy Original* / *Play Translation*) |
 | Retry on a failed card | Re-run translation for that one line |
@@ -199,6 +203,7 @@ example `open -n build/Kopru.app --args --debug-log /tmp/kopru.log --test-audio 
 | `--test-audio <wav>` | Feed a WAV file in real time instead of the microphone, auto-starting once ready |
 | `--test-mic <seconds>` | Use the real microphone, auto-starting and stopping after `<seconds>` |
 | `--test-play` | With `--test-audio`, play each final translation aloud as soon as it arrives |
+| `--test-skip-repeats` | Force the opt-in *Skip repeated lines* filter on for this run only |
 | `--test-exit-after <seconds>` | With a test flag, quit that long after the session stops |
 
 ## Project layout
@@ -222,6 +227,7 @@ kopru/
 │  │  ├─ LanguageHeuristics.swift  Stop-word evidence, confidence arbitration, cleanup
 │  │  ├─ TranslationCoordinator.swift  Direct + hosted translation sessions and queues
 │  │  ├─ SpeechPlayer.swift         Speaks translated lines aloud with system voices
+│  │  ├─ RepeatFilter.swift         Echo/repeat matching for the optional skip-repeats setting
 │  │  └─ DebugLog.swift            Optional file logging for tests
 │  ├─ Views/                       SwiftUI interface (dark, fixed 480×780 window)
 │  └─ Resources/                   Info.plist, asset catalog, app icon
