@@ -3,8 +3,24 @@ import SwiftUI
 struct SettingsPopoverView: View {
     @Bindable var model: AppModel
 
+    private var languageControlsLocked: Bool {
+        model.isRunning || model.isStarting
+    }
+
+    private var autoDetectSubtitle: String {
+        if languageControlsLocked { return "Stop the session to change languages" }
+        if model.autoDetectLanguage { return "Türkçe & Bahasa Indonesia, detected live" }
+        return "Auto-switch Türkçe & Bahasa Indonesia"
+    }
+
+    private var partnerSubtitle: String {
+        if languageControlsLocked { return "Stop the session to change languages" }
+        if model.autoDetectLanguage { return "English fallback until another language is heard" }
+        return "Bridge English with \(model.partnerLanguage.nativeName)"
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Settings")
                     .font(.kopruRounded(17, .bold))
@@ -61,14 +77,59 @@ struct SettingsPopoverView: View {
                         .tint(Theme.englishAccent)
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.white.opacity(0.05))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-            )
+            .settingsCard()
+
+            VStack(spacing: 0) {
+                SettingsToggleRow(
+                    icon: "wand.and.stars",
+                    title: "Auto-detect language",
+                    subtitle: autoDetectSubtitle
+                ) {
+                    Toggle(
+                        "",
+                        isOn: Binding(
+                            get: { model.autoDetectLanguage },
+                            set: { model.setAutoDetectLanguage($0) }
+                        )
+                    )
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .tint(Theme.englishAccent)
+                    .disabled(languageControlsLocked)
+                }
+
+                settingsDivider
+
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "character.bubble")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Color.white.opacity(0.55))
+                            .frame(width: 18)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Partner language")
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(Color.white.opacity(0.92))
+                            Text(partnerSubtitle)
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(Theme.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 6)
+                    }
+
+                    PartnerLanguagePicker(
+                        selection: model.partnerLanguage,
+                        disabled: languageControlsLocked || model.autoDetectLanguage,
+                        onSelect: { model.choosePartnerLanguage($0) }
+                    )
+                    .padding(.leading, 28)
+                }
+                .padding(.horizontal, 11)
+                .padding(.vertical, 9)
+            }
+            .settingsCard()
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Translation engines")
@@ -78,11 +139,11 @@ struct SettingsPopoverView: View {
                     .kerning(0.7)
                     .padding(.leading, 2)
 
-                ForEach(CallLanguage.allCases, id: \.self) { language in
+                ForEach(model.activeDirections, id: \.self) { direction in
                     TranslationStatusRow(
-                        language: language,
-                        state: model.translation.state(for: language),
-                        retry: { model.retryTranslationDirection(language) }
+                        direction: direction,
+                        state: model.translation.state(for: direction),
+                        retry: { model.retryTranslationDirection(direction) }
                     )
                 }
             }
@@ -115,7 +176,7 @@ struct SettingsPopoverView: View {
             .buttonStyle(.plain)
             .disabled(model.entries.isEmpty && model.livePartial == nil)
 
-            Text("Speech runs on-device with Apple's dictation models. Translation uses Apple Translate. Audio never leaves this Mac.")
+            Text("Speech runs on-device with Apple's dictation models for English, Turkish and Indonesian. Translation uses Apple Translate. Audio never leaves this Mac.")
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(Theme.textTertiary)
                 .lineSpacing(2)
@@ -130,6 +191,20 @@ struct SettingsPopoverView: View {
             .fill(Color.white.opacity(0.07))
             .frame(height: 1)
             .padding(.leading, 38)
+    }
+}
+
+private extension View {
+    func settingsCard() -> some View {
+        self
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.white.opacity(0.05))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+            )
     }
 }
 
@@ -152,6 +227,7 @@ private struct SettingsToggleRow<Accessory: View>: View {
                 Text(subtitle)
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
             accessory()
@@ -161,18 +237,71 @@ private struct SettingsToggleRow<Accessory: View>: View {
     }
 }
 
+/// Segmented two-option control for the manual partner language. Each side carries its language
+/// accent so the choice matches the badges used elsewhere in the app.
+struct PartnerLanguagePicker: View {
+    let selection: CallLanguage
+    let disabled: Bool
+    let onSelect: (CallLanguage) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(CallLanguage.partnerLanguages, id: \.self) { language in
+                let selected = language == selection
+                Button {
+                    onSelect(language)
+                } label: {
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(language.accent)
+                            .frame(width: 6, height: 6)
+                        Text(language.nativeName)
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
+                    .foregroundStyle(selected ? Color.white.opacity(0.95) : Color.white.opacity(0.55))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 30)
+                    .background(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(selected ? language.accent.opacity(0.20) : Color.white.opacity(0.035))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(
+                                selected ? language.accent.opacity(0.55) : Color.white.opacity(0.06),
+                                lineWidth: 1
+                            )
+                    )
+                    .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .disabled(disabled)
+                .accessibilityLabel("\(language.nativeName) partner language")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .opacity(disabled ? 0.45 : 1)
+        .animation(.easeOut(duration: 0.16), value: selection)
+        .animation(.easeOut(duration: 0.16), value: disabled)
+    }
+}
+
 struct TranslationStatusRow: View {
-    let language: CallLanguage
+    let direction: TranslationDirection
     let state: TranslationCoordinator.DirectionState
     let retry: () -> Void
 
     var body: some View {
         HStack(spacing: 9) {
-            DirectionBadge(language: language)
+            DirectionBadge(direction: direction)
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(language.nativeName) → \(language.other.nativeName)")
+                Text("\(direction.source.nativeName) → \(direction.target.nativeName)")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color.white.opacity(0.9))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                 Text(statusText)
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(statusColor.opacity(0.92))

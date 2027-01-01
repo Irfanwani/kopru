@@ -21,6 +21,8 @@ final class AppModel {
         static let deviceUID = "kopru.selectedDeviceUID"
         static let alwaysOnTop = "kopru.alwaysOnTop"
         static let skipRepeatedMessages = "kopru.skipRepeatedMessages"
+        static let partnerLanguage = "kopru.partnerLanguage"
+        static let autoDetectLanguage = "kopru.autoDetectLanguage"
     }
 
     // MARK: - Observable UI state
@@ -54,7 +56,34 @@ final class AppModel {
     var skipRepeatedMessages: Bool = false {
         didSet { UserDefaults.standard.set(skipRepeatedMessages, forKey: Keys.skipRepeatedMessages) }
     }
+    /// The language bridged with English when auto-detect is off. Picked manually by the user and
+    /// saved across launches (Türkçe by default).
+    var partnerLanguage: CallLanguage = .turkish {
+        didSet {
+            guard partnerLanguage.isPartnerLanguage else {
+                partnerLanguage = oldValue
+                return
+            }
+            guard !isLoadingPreferences else { return }
+            UserDefaults.standard.set(partnerLanguage.rawValue, forKey: Keys.partnerLanguage)
+            if languageBatchDepth == 0, partnerLanguage != oldValue {
+                languagePreferencesDidChange()
+            }
+        }
+    }
+    /// Opt-in: detect per utterance whether the non-English side is speaking Turkish or Indonesian.
+    /// Off by default — otherwise the user chooses the partner language manually.
+    var autoDetectLanguage: Bool = false {
+        didSet {
+            guard !isLoadingPreferences else { return }
+            UserDefaults.standard.set(autoDetectLanguage, forKey: Keys.autoDetectLanguage)
+            if languageBatchDepth == 0, autoDetectLanguage != oldValue {
+                languagePreferencesDidChange()
+            }
+        }
+    }
     var showDevicePicker = false
+    var showLanguagePicker = false
     var showSettings = false
     var feedScrollToken = 0
     var feedScrollAnimated = false
@@ -62,8 +91,12 @@ final class AppModel {
     // sessions work and are only armed by `startTranslationWatchdog()` when a lane needs them.
     var enToTrConfig: TranslationSession.Configuration?
     var trToEnConfig: TranslationSession.Configuration?
+    var enToIdConfig: TranslationSession.Configuration?
+    var idToEnConfig: TranslationSession.Configuration?
     var enToTrPreviewConfig: TranslationSession.Configuration?
     var trToEnPreviewConfig: TranslationSession.Configuration?
+    var enToIdPreviewConfig: TranslationSession.Configuration?
+    var idToEnPreviewConfig: TranslationSession.Configuration?
 
     // MARK: - Non-observed internals
 
@@ -81,6 +114,15 @@ final class AppModel {
     @ObservationIgnored private var lastPreviewRequestDate = Date.distantPast
     @ObservationIgnored private var lastPreviewRequestSource = ""
     @ObservationIgnored private var suppressingRepeatedPartial = false
+    /// In auto-detect mode, the last non-English language heard. English lines are translated into
+    /// this language (falling back to the manual `partnerLanguage` before anything is detected).
+    @ObservationIgnored private var detectedPartnerLanguage: CallLanguage?
+    @ObservationIgnored private var prepGeneration = 0
+    /// Suppresses per-assignment preference reactions while several language settings change together.
+    @ObservationIgnored private var languageBatchDepth = 0
+    /// True while `init` applies saved settings / launch-argument overrides, so property observers
+    /// neither persist test overrides nor kick off preparation before setup has finished.
+    @ObservationIgnored private var isLoadingPreferences = true
     @ObservationIgnored private let testAudioURL: URL?
     @ObservationIgnored private let testExitAfter: Double?
     @ObservationIgnored private let micTestDuration: Double?
@@ -125,15 +167,37 @@ final class AppModel {
         skipRepeatedMessages = UserDefaults.standard.bool(forKey: Keys.skipRepeatedMessages)
         selectedDeviceUID = UserDefaults.standard.string(forKey: Keys.deviceUID)
 
+        // Manual language choice (default: Türkçe) and the opt-in auto-detect mode.
+        var partner = CallLanguage.turkish
+        if let raw = UserDefaults.standard.string(forKey: Keys.partnerLanguage),
+           let saved = CallLanguage(rawValue: raw), saved.isPartnerLanguage {
+            partner = saved
+        }
+        if let index = arguments.firstIndex(of: "--test-language"), index + 1 < arguments.count {
+            switch arguments[index + 1].lowercased() {
+            case "id", "indonesian", "indonesia":
+                partner = .indonesian
+            case "tr", "turkish", "turkce", "türkçe":
+                partner = .turkish
+            default:
+                break
+            }
+        }
+        partnerLanguage = partner
+        autoDetectLanguage = UserDefaults.standard.bool(forKey: Keys.autoDetectLanguage)
+            || arguments.contains("--test-auto-detect")
+        isLoadingPreferences = false
+
         translation.onFinalResult = { [weak self] id, result in
             self?.handleFinalTranslation(id: id, result: result)
         }
-        translation.onPreviewResult = { [weak self] language, source, translated in
-            self?.handlePreviewTranslation(language: language, source: source, translated: translated)
+        translation.onPreviewResult = { [weak self] direction, source, translated in
+            self?.handlePreviewTranslation(direction: direction, source: source, translated: translated)
         }
 
         refreshDevices()
-        DebugLog.write("app launched testAudio=\(audioURL?.path ?? "none") devices=\(devices.map(\.name))")
+        DebugLog.write("app launched testAudio=\(audioURL?.path ?? "none") partner=\(partnerLanguage.rawValue) autoDetect=\(autoDetectLanguage) devices=\(devices.map(\.name))")
+        translation.setActiveDirections(Set(activeDirections))
         translation.startDirectBootstrap()
         prepTask = Task { [weak self] in
             await self?.prepareAll()
@@ -143,10 +207,44 @@ final class AppModel {
 
     // MARK: - Derived state
 
+    /// Partner languages active for the current mode: the manually picked one, or both when
+    /// auto-detect is on.
+    var activePartnerLanguages: [CallLanguage] {
+        autoDetectLanguage ? CallLanguage.partnerLanguages : [partnerLanguage]
+    }
+
+    /// Languages the speech recognizer listens for: English plus the active partner languages.
+    var activeSpeechLanguages: [CallLanguage] {
+        [.english] + activePartnerLanguages
+    }
+
+    /// Translation lanes needed by the current mode (two manually, four with auto-detect).
+    var activeDirections: [TranslationDirection] {
+        TranslationDirection.directions(forPartners: activePartnerLanguages)
+    }
+
+    /// "English ⇄ Türkçe" or "English ⇄ Türkçe / Bahasa Indonesia" in auto-detect mode.
+    var languagePairSummary: String {
+        "English ⇄ \(activePartnerLanguages.map(\.nativeName).joined(separator: " / "))"
+    }
+
+    /// "Türkçe" or "Türkçe / Bahasa Indonesia".
+    var partnerNamesSummary: String {
+        activePartnerLanguages.map(\.nativeName).joined(separator: " / ")
+    }
+
+    /// "English and Türkçe" or "English, Türkçe and Bahasa Indonesia".
+    var speechLanguageSummary: String {
+        let names = activeSpeechLanguages.map(\.nativeName)
+        guard let last = names.last else { return "English" }
+        if names.count == 1 { return last }
+        return names.dropLast().joined(separator: ", ") + " and " + last
+    }
+
     var speechModelsReady: Bool { speechPrep == .ready }
 
     var translationReady: Bool {
-        translation.isReady(.english) && translation.isReady(.turkish)
+        activeDirections.allSatisfy { translation.isReady($0) }
     }
 
     var setupReady: Bool {
@@ -178,44 +276,55 @@ final class AppModel {
         await prepareSpeechModels()
         if autoTestMode {
             let deadline = Date().addingTimeInterval(12)
-            while !translationReady, Date() < deadline {
+            while !translationReady, !Task.isCancelled, Date() < deadline {
                 try? await Task.sleep(nanoseconds: 150_000_000)
             }
+            guard !Task.isCancelled else { return }
             DebugLog.write("test mode: launching session automatically")
             startSession()
         }
     }
 
     func prepareSpeechModels() async {
+        prepGeneration += 1
+        let generation = prepGeneration
+        let languages = activeSpeechLanguages
+        let names = languages.map(\.nativeName)
+        let languageList = names.count > 1
+            ? names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
+            : names.first ?? "English"
         speechPrep = .preparing
         speechPrepProgress = nil
-        DebugLog.write("preparing speech assets")
+        DebugLog.write("preparing speech assets for \(languages.map(\.shortCode))")
         do {
-            let modules = SpeechRecognizer.modulePair()
+            let modules = SpeechRecognizer.modules(for: languages)
             var status = await AssetInventory.status(forModules: modules)
             DebugLog.write("speech asset status=\(status)")
             if status == .unsupported {
                 throw NSError(
                     domain: "Kopru", code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "On-device English or Turkish dictation isn't supported on this Mac."]
+                    userInfo: [NSLocalizedDescriptionKey: "On-device \(languageList) dictation isn't supported on this Mac."]
                 )
             }
             // `assetInstallationRequest` can return nil on the first call while the inventory
             // resolves or stages assets that are already on disk, so re-check instead of failing.
             var attempts = 0
             while status != .installed {
+                try Task.checkCancellation()
+                guard generation == prepGeneration else { return }
                 attempts += 1
                 if attempts > 45 {
                     throw NSError(
                         domain: "Kopru", code: 2,
-                        userInfo: [NSLocalizedDescriptionKey: "The English and Turkish dictation models couldn't be prepared. Check your internet connection and try again."]
+                        userInfo: [NSLocalizedDescriptionKey: "The \(languageList) dictation models couldn't be prepared. Check your internet connection and try again."]
                     )
                 }
                 if let request = try await AssetInventory.assetInstallationRequest(supporting: modules) {
                     let progress = request.progress
                     let poller = Task { @MainActor [weak self] in
                         while !Task.isCancelled {
-                            self?.speechPrepProgress = progress.fractionCompleted
+                            guard let self, self.prepGeneration == generation else { return }
+                            self.speechPrepProgress = progress.fractionCompleted
                             try? await Task.sleep(nanoseconds: 120_000_000)
                         }
                     }
@@ -224,13 +333,23 @@ final class AppModel {
                 } else {
                     try? await Task.sleep(nanoseconds: 350_000_000)
                 }
+                try Task.checkCancellation()
+                guard generation == prepGeneration else { return }
                 status = await AssetInventory.status(forModules: modules)
                 DebugLog.write("speech asset status after attempt \(attempts)=\(status)")
             }
+            try Task.checkCancellation()
+            guard generation == prepGeneration else { return }
             speechPrepProgress = 1.0
             speechPrep = .ready
-            DebugLog.write("speech assets ready")
+            DebugLog.write("speech assets ready for \(languages.map(\.shortCode))")
+        } catch is CancellationError {
+            DebugLog.write("speech prep cancelled")
         } catch {
+            guard generation == prepGeneration, !Task.isCancelled else {
+                DebugLog.write("speech prep cancelled")
+                return
+            }
             DebugLog.write("speech prep failed: \(error)")
             speechPrep = .failed(error.localizedDescription)
         }
@@ -239,7 +358,61 @@ final class AppModel {
     func retrySpeechPreparation() {
         guard !isRunning, !isStarting else { return }
         errorMessage = nil
-        Task { [weak self] in
+        prepTask?.cancel()
+        prepTask = Task { [weak self] in
+            await self?.prepareSpeechModels()
+        }
+    }
+
+    /// Switches to manual mode with `language` as the partner language (used by the language chip;
+    /// turning auto-detect off makes the explicit choice take effect).
+    func choosePartnerLanguage(_ language: CallLanguage) {
+        guard language.isPartnerLanguage, !isRunning, !isStarting else { return }
+        updateLanguagePreferences(autoDetect: false, partner: language)
+    }
+
+    /// Turns auto-detect on or off while idle. Keeps the manual partner language as the fallback
+    /// used for English lines until a non-English language is heard.
+    func setAutoDetectLanguage(_ enabled: Bool) {
+        guard !isRunning, !isStarting else { return }
+        updateLanguagePreferences(autoDetect: enabled, partner: nil)
+    }
+
+    private func updateLanguagePreferences(autoDetect: Bool?, partner: CallLanguage?) {
+        let newAuto = autoDetect ?? autoDetectLanguage
+        let newPartner = partner ?? partnerLanguage
+        guard newAuto != autoDetectLanguage || newPartner != partnerLanguage else { return }
+        languageBatchDepth += 1
+        autoDetectLanguage = newAuto
+        partnerLanguage = newPartner
+        languageBatchDepth -= 1
+        languagePreferencesDidChange()
+    }
+
+    /// Re-targets the speech models, translation lanes and hosted fallbacks when the user changes
+    /// the partner language or toggles auto-detect. Language controls are disabled during a
+    /// session, so this only runs while idle.
+    private func languagePreferencesDidChange() {
+        guard !isRunning, !isStarting else { return }
+        DebugLog.write("language prefs changed partner=\(partnerLanguage.rawValue) autoDetect=\(autoDetectLanguage)")
+        detectedPartnerLanguage = nil
+        livePartial = nil
+        resetLiveState()
+
+        let directions = Set(activeDirections)
+        translation.setActiveDirections(directions)
+        for direction in TranslationDirection.allCases where !directions.contains(direction) {
+            setConfig(nil, for: direction, role: .finals)
+            setConfig(nil, for: direction, role: .previews)
+        }
+        translation.startDirectBootstrap()
+        let pending = pendingHostedLanes()
+        if !pending.isEmpty {
+            armHostedLanes(pending, delay: 120_000_000)
+        }
+
+        prepTask?.cancel()
+        prepTask = Task { [weak self] in
             await self?.prepareSpeechModels()
         }
     }
@@ -283,6 +456,7 @@ final class AppModel {
         activeSessionID = sessionID
         resetLiveState()
         livePartial = nil
+        detectedPartnerLanguage = nil
         Task { [weak self] in
             await self?.beginSession(id: sessionID)
         }
@@ -310,7 +484,7 @@ final class AppModel {
             }
         }
 
-        let session = SpeechRecognizer()
+        let session = SpeechRecognizer(languages: activeSpeechLanguages)
         session.onFinal = { [weak self] final in
             DispatchQueue.main.async {
                 self?.handleFinal(final, sessionID: id)
@@ -535,7 +709,8 @@ final class AppModel {
             return
         }
         suppressingRepeatedPartial = false
-        if var existing = livePartial, existing.language == partial.language {
+        let direction = resolvedDirection(for: partial.language)
+        if var existing = livePartial, existing.direction == direction {
             guard existing.sourceText != text else { return }
             existing.sourceText = text
             existing.translationIsCurrent = existing.previewSource.map {
@@ -543,13 +718,24 @@ final class AppModel {
             } ?? false
             livePartial = existing
         } else {
-            livePartial = LivePartial(language: partial.language, sourceText: text)
+            livePartial = LivePartial(direction: direction, sourceText: text)
             translation.cancelPreviews()
             lastPreviewRequestSource = ""
             lastPreviewRequestDate = .distantPast
         }
         bumpFeedScroll(animated: false)
         maybeRequestPreview()
+    }
+
+    /// Source → target lane for an utterance in the current language mode. English is bridged
+    /// into the last non-English language heard in auto-detect mode (or the manual partner before
+    /// anything is detected); Turkish and Indonesian always translate into English.
+    private func resolvedDirection(for source: CallLanguage) -> TranslationDirection {
+        if source == .english {
+            let target = autoDetectLanguage ? (detectedPartnerLanguage ?? partnerLanguage) : partnerLanguage
+            return TranslationDirection(partner: target, fromEnglish: true)
+        }
+        return TranslationDirection(partner: source, fromEnglish: false)
     }
 
     private func maybeRequestPreview() {
@@ -561,12 +747,12 @@ final class AppModel {
         guard now.timeIntervalSince(lastPreviewRequestDate) >= 0.55 else { return }
         lastPreviewRequestDate = now
         lastPreviewRequestSource = text
-        translation.requestPreview(language: partial.language, text: text)
-        DebugLog.write("preview requested \(partial.language.shortCode) | \(text)")
+        translation.requestPreview(direction: partial.direction, text: text)
+        DebugLog.write("preview requested \(partial.direction.directionLabel) | \(text)")
     }
 
-    private func handlePreviewTranslation(language: CallLanguage, source: String, translated: String) {
-        guard var partial = livePartial, partial.language == language else { return }
+    private func handlePreviewTranslation(direction: TranslationDirection, source: String, translated: String) {
+        guard var partial = livePartial, partial.direction == direction else { return }
 
         // The live transcript keeps growing while a preview is being translated, so an exact
         // match is rare. Accept the result when it was translated from a prefix of what is on
@@ -600,8 +786,12 @@ final class AppModel {
             ))
             return
         }
+        if autoDetectLanguage, final.language != .english, final.language.isPartnerLanguage {
+            detectedPartnerLanguage = final.language
+        }
+        let direction = resolvedDirection(for: final.language)
         let entry = ConversationEntry(
-            sourceLanguage: final.language,
+            direction: direction,
             sourceText: final.text,
             audioStart: final.audioStart,
             audioEnd: final.audioEnd
@@ -609,11 +799,11 @@ final class AppModel {
         entries.append(entry)
         livePartial = nil
         resetLiveState()
-        translation.enqueueFinal(id: entry.id, language: final.language, text: final.text)
+        translation.enqueueFinal(id: entry.id, direction: direction, text: final.text)
         bumpFeedScroll(animated: true)
         DebugLog.write(String(
             format: "entry added %@ conf=%.2f | %@",
-            final.language.shortCode, final.confidence, final.text
+            direction.directionLabel, final.confidence, final.text
         ))
     }
 
@@ -642,23 +832,26 @@ final class AppModel {
         guard case .failed = entries[index].translation else { return }
         entries[index].translation = .pending
         let entry = entries[index]
-        translation.enqueueFinal(id: entry.id, language: entry.sourceLanguage, text: entry.sourceText)
+        translation.enqueueFinal(id: entry.id, direction: entry.direction, text: entry.sourceText)
     }
 
     /// Speaks the translation of a finished entry aloud (never the original line), or stops it
     /// if that entry is already playing.
     func playTranslation(for entry: ConversationEntry) {
         guard let translated = entry.translation.translatedText else { return }
-        speaker.toggle(entryID: entry.id, text: translated, language: entry.sourceLanguage.other)
+        speaker.toggle(entryID: entry.id, text: translated, language: entry.targetLanguage)
     }
 
-    func translationConfig(for language: CallLanguage) -> TranslationSession.Configuration {
-        TranslationSession.Configuration(source: language.sourceLanguage, target: language.targetLanguage)
+    func translationConfig(for direction: TranslationDirection) -> TranslationSession.Configuration {
+        TranslationSession.Configuration(
+            source: direction.source.sourceLanguage,
+            target: direction.target.sourceLanguage
+        )
     }
 
-    func retryTranslationDirection(_ language: CallLanguage) {
-        translation.reset(language)
-        armHostedLanes([(language, .finals), (language, .previews)], delay: 150_000_000)
+    func retryTranslationDirection(_ direction: TranslationDirection) {
+        translation.reset(direction)
+        armHostedLanes([(direction, .finals), (direction, .previews)], delay: 150_000_000)
     }
 
     /// Direct `TranslationSession(installedSource:target:)` sessions handle pairs that are already
@@ -685,39 +878,43 @@ final class AppModel {
         }
     }
 
-    private func pendingHostedLanes() -> [(CallLanguage, TranslationCoordinator.SessionRole)] {
-        var pending: [(CallLanguage, TranslationCoordinator.SessionRole)] = []
-        for language in CallLanguage.allCases {
+    private func pendingHostedLanes() -> [(TranslationDirection, TranslationCoordinator.SessionRole)] {
+        var pending: [(TranslationDirection, TranslationCoordinator.SessionRole)] = []
+        for direction in TranslationDirection.allCases {
             for role in [TranslationCoordinator.SessionRole.finals, .previews] {
-                if translation.needsHostedAttach(language, role: role) {
-                    pending.append((language, role))
+                if translation.needsHostedAttach(direction, role: role) {
+                    pending.append((direction, role))
                 }
             }
         }
         return pending
     }
 
-    private func armHostedLanes(_ lanes: [(CallLanguage, TranslationCoordinator.SessionRole)], delay: UInt64) {
-        for (language, role) in lanes {
-            setConfig(nil, for: language, role: role)
+    private func armHostedLanes(_ lanes: [(TranslationDirection, TranslationCoordinator.SessionRole)], delay: UInt64) {
+        for (direction, role) in lanes {
+            setConfig(nil, for: direction, role: role)
             Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: delay)
-                guard let self, self.translation.needsHostedAttach(language, role: role) else { return }
-                self.setConfig(self.translationConfig(for: language), for: language, role: role)
+                guard let self, self.translation.needsHostedAttach(direction, role: role) else { return }
+                self.setConfig(self.translationConfig(for: direction), for: direction, role: role)
             }
         }
     }
 
     private func setConfig(
         _ config: TranslationSession.Configuration?,
-        for language: CallLanguage,
+        for direction: TranslationDirection,
         role: TranslationCoordinator.SessionRole
     ) {
-        switch (language, role) {
-        case (.english, .finals): enToTrConfig = config
-        case (.turkish, .finals): trToEnConfig = config
-        case (.english, .previews): enToTrPreviewConfig = config
-        case (.turkish, .previews): trToEnPreviewConfig = config
+        switch (direction, role) {
+        case (.englishToTurkish, .finals): enToTrConfig = config
+        case (.turkishToEnglish, .finals): trToEnConfig = config
+        case (.englishToIndonesian, .finals): enToIdConfig = config
+        case (.indonesianToEnglish, .finals): idToEnConfig = config
+        case (.englishToTurkish, .previews): enToTrPreviewConfig = config
+        case (.turkishToEnglish, .previews): trToEnPreviewConfig = config
+        case (.englishToIndonesian, .previews): enToIdPreviewConfig = config
+        case (.indonesianToEnglish, .previews): idToEnPreviewConfig = config
         }
     }
 

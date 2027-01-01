@@ -202,4 +202,117 @@ final class LanguageHeuristicsTests: XCTestCase {
         XCTAssertEqual(LanguageHeuristics.wordCount("İstanbul'u ziyaret etmek isterim"), 4)
         XCTAssertEqual(LanguageHeuristics.wordCount("  ...  "), 0)
     }
+
+    // MARK: - Indonesian arbitration (manual and auto-detect)
+
+    func testIndonesianWinsOverGarbageEnglishAndTurkish() {
+        let result = LanguageHeuristics.resolveFinal([
+            LanguageHeuristics.Hypothesis(
+                language: .english,
+                text: "Hallo Sanang Sakali Bisa Bertemu Dengan Mu Bagaimana Kabar Mu Hari Ini",
+                confidence: 0.24
+            ),
+            LanguageHeuristics.Hypothesis(
+                language: .turkish,
+                text: "Halo birisi ona iste bugün nasıl geçti",
+                confidence: 0.31
+            ),
+            LanguageHeuristics.Hypothesis(
+                language: .indonesian,
+                text: " halo senang sekali bisa bertemu denganmu bagaimana kabarmu hari ini ",
+                confidence: 0.87
+            )
+        ])
+        XCTAssertEqual(result?.language, .indonesian)
+        XCTAssertEqual(result?.text, "Halo senang sekali bisa bertemu denganmu bagaimana kabarmu hari ini")
+        XCTAssertEqual(result?.confidence ?? 0, 0.87, accuracy: 0.0001)
+    }
+
+    func testEnglishWinsOverGarbageIndonesian() {
+        let result = LanguageHeuristics.resolveFinal([
+            LanguageHeuristics.Hypothesis(
+                language: .indonesian,
+                text: "Halo it is so nais tu fineli mit yu hau has yor dei bin so far",
+                confidence: 0.18
+            ),
+            LanguageHeuristics.Hypothesis(
+                language: .english,
+                text: "Hello, it is so nice to finally meet you. How has your day been so far?",
+                confidence: 0.96
+            )
+        ])
+        XCTAssertEqual(result?.language, .english)
+        XCTAssertEqual(
+            result?.text,
+            "Hello, it is so nice to finally meet you. How has your day been so far?"
+        )
+    }
+
+    func testLoneIndonesianFinalWithoutConfidenceUsesTextEvidence() {
+        let result = LanguageHeuristics.resolveFinal([
+            LanguageHeuristics.Hypothesis(
+                language: .indonesian,
+                text: "selamat pagi apa kabar hari ini",
+                confidence: nil
+            )
+        ])
+        XCTAssertEqual(result?.language, .indonesian)
+        XCTAssertEqual(result?.text, "Selamat pagi apa kabar hari ini")
+    }
+
+    func testLoneLowConfidenceIndonesianBlipIsRejected() {
+        let result = LanguageHeuristics.resolveFinal([
+            LanguageHeuristics.Hypothesis(language: .indonesian, text: "Zorblax quimby", confidence: 0.31)
+        ])
+        XCTAssertNil(result)
+    }
+
+    func testIndonesianSuffixFormsCountThroughStems() {
+        let f = LanguageHeuristics.features("rumahnya besar, kabarmu bagaimana, bacakan buku")
+        XCTAssertEqual(f.hits(.indonesian), 6)
+        XCTAssertEqual(f.markers(.indonesian), 2)
+    }
+
+    // MARK: - Indonesian live partials
+
+    func testLiveChoicePrefersIndonesianEvenWithTurkishHysteresis() {
+        let choice = LanguageHeuristics.liveChoice(
+            texts: [
+                .english: "Halo Sanang Sakali Bisa Bertemu Dengan Mu",
+                .turkish: "Halo birisi ona iste",
+                .indonesian: "halo senang sekali bisa bertemu denganmu"
+            ],
+            lastLanguage: .turkish
+        )
+        XCTAssertEqual(choice?.language, .indonesian)
+        XCTAssertEqual(choice?.text, "Halo senang sekali bisa bertemu denganmu")
+    }
+
+    func testLiveChoiceTurkishStillWinsOverIndonesianGarbage() {
+        let choice = LanguageHeuristics.liveChoice(
+            texts: [
+                .english: "Hubba Sonam Tash joke",
+                .turkish: "evet harika görünüyor",
+                .indonesian: "ya haryka gorunuyor"
+            ],
+            lastLanguage: .english
+        )
+        XCTAssertEqual(choice?.language, .turkish)
+        XCTAssertEqual(choice?.text, "Evet harika görünüyor")
+    }
+
+    func testLiveChoiceSuppressesEvidenceFreeIndonesianBlip() {
+        let choice = LanguageHeuristics.liveChoice(
+            texts: [.indonesian: "Zorblax quimby"],
+            lastLanguage: .english
+        )
+        XCTAssertNil(choice)
+    }
+
+    func testCleanSegmentIndonesian() {
+        XCTAssertEqual(
+            LanguageHeuristics.cleanSegment("  - ...halo , apa kabar ? ", language: .indonesian),
+            "Halo, apa kabar?"
+        )
+    }
 }

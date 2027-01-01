@@ -19,6 +19,8 @@ enum Theme {
     static let englishDeep = Color(hex: 0x2CA9D8)
     static let turkishAccent = Color(hex: 0xFF8474)
     static let turkishDeep = Color(hex: 0xF2555D)
+    static let indonesianAccent = Color(hex: 0xC7A6FF)
+    static let indonesianDeep = Color(hex: 0x8E6BF2)
 
     // Feedback
     static let positive = Color(hex: 0x6FE3A1)

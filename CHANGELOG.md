@@ -3,6 +3,33 @@
 All notable changes to Köprü are documented in this file. Releases use
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — 2027-01-01
+
+### Added
+
+- **Bahasa Indonesia** as a partner language alongside English and Türkçe:
+  - On-device dictation recognition (`id_ID`), language arbitration (Indonesian word list plus
+    common `-nya` / `-kan` / `-mu` affix evidence) for finals and live partials.
+  - On-device translation for both **EN → ID** and **ID → EN**.
+  - Indonesian system voice playback for translated lines.
+  - `ID` direction badges (purple accent), Indonesian live/empty-state copy and dictation setup.
+  - Developer flag `--test-language id` to start a run with Indonesian selected.
+- **Partner language** picker in Settings and a language chip in the bottom dock (Türkçe is the
+  default, Bahasa Indonesia is one click away). The selection is saved across launches; only the
+  chosen English ⇄ partner pair is prepared and used. Language controls lock during a session.
+- Optional **Auto-detect language** setting (off by default, saved across launches; also in the
+  language chip, or as `--test-auto-detect` for test runs). When enabled, English, Turkish and
+  Indonesian dictation recognizers all listen and the speaker’s language is detected per utterance.
+  Turkish and Indonesian lines translate to English; English lines translate into the last
+  non-English language heard (falling back to the manual partner language until one is heard).
+  All four translation directions (eight lanes including previews) run in this mode.
+
+### Changed
+
+- Translation lanes and hosted `.translationTask` fallbacks are keyed by direction instead of
+  source language, so the app can host EN⇄TR and EN⇄ID independently.
+- Speech preparation downloads only the dictation assets needed by the current language mode.
+
 ## [1.2.0] — 2026-12-20
 
 ### Added

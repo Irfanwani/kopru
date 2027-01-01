@@ -14,16 +14,19 @@ enum EntryTranslationState: Equatable {
 /// One finalized utterance in the call, already translated or waiting for translation.
 struct ConversationEntry: Identifiable, Equatable {
     let id: UUID
-    let sourceLanguage: CallLanguage
+    let direction: TranslationDirection
     let sourceText: String
     let createdAt: Date
     let audioStart: Double
     let audioEnd: Double
     var translation: EntryTranslationState
 
+    var sourceLanguage: CallLanguage { direction.source }
+    var targetLanguage: CallLanguage { direction.target }
+
     init(
         id: UUID = UUID(),
-        sourceLanguage: CallLanguage,
+        direction: TranslationDirection,
         sourceText: String,
         createdAt: Date = Date(),
         audioStart: Double = 0,
@@ -31,7 +34,7 @@ struct ConversationEntry: Identifiable, Equatable {
         translation: EntryTranslationState = .pending
     ) {
         self.id = id
-        self.sourceLanguage = sourceLanguage
+        self.direction = direction
         self.sourceText = sourceText
         self.createdAt = createdAt
         self.audioStart = audioStart
@@ -43,7 +46,7 @@ struct ConversationEntry: Identifiable, Equatable {
 /// The in-progress utterance at the bottom of the conversation feed.
 struct LivePartial: Identifiable, Equatable {
     let id: UUID
-    let language: CallLanguage
+    let direction: TranslationDirection
     var sourceText: String
     var translation: String?
     /// The source text the currently shown `translation` was produced from. It may lag a little
@@ -51,16 +54,19 @@ struct LivePartial: Identifiable, Equatable {
     var previewSource: String?
     var translationIsCurrent: Bool
 
+    var language: CallLanguage { direction.source }
+    var targetLanguage: CallLanguage { direction.target }
+
     init(
         id: UUID = UUID(),
-        language: CallLanguage,
+        direction: TranslationDirection,
         sourceText: String,
         translation: String? = nil,
         previewSource: String? = nil,
         translationIsCurrent: Bool = false
     ) {
         self.id = id
-        self.language = language
+        self.direction = direction
         self.sourceText = sourceText
         self.translation = translation
         self.previewSource = previewSource

@@ -81,7 +81,7 @@ final class SpeechPlayer: NSObject, AVSpeechSynthesizerDelegate {
         if let voice = AVSpeechSynthesisVoice(language: identifier) {
             return voice
         }
-        let prefix = language == .turkish ? "tr" : "en"
+        let prefix = language.languageCode
         return AVSpeechSynthesisVoice.speechVoices().first { $0.language.hasPrefix(prefix) }
     }
 }

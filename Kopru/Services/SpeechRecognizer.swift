@@ -3,8 +3,10 @@ import AVFoundation
 import Speech
 import CoreMedia
 
-/// Runs the two on-device dictation recognizers (English + Turkish) on one `SpeechAnalyzer`,
-/// decides where utterances begin and end, and arbitrates which recognizer heard the speaker.
+/// Runs the on-device dictation recognizers for the active call languages (English plus the
+/// selected partner language, or English + Turkish + Indonesian when auto-detect is on) on one
+/// `SpeechAnalyzer`, decides where utterances begin and end, and arbitrates which recognizer
+/// heard the speaker.
 ///
 /// One instance is single-use: create it, call `start()`, feed 16 kHz mono Int16 buffers through
 /// `ingest(_:)`, and call `stop()` when the session ends.
@@ -50,8 +52,8 @@ final class SpeechRecognizer: @unchecked Sendable {
 
     // MARK: - Speech pipeline
 
-    private let englishModule: DictationTranscriber
-    private let turkishModule: DictationTranscriber
+    private let languages: [CallLanguage]
+    private let modules: [CallLanguage: DictationTranscriber]
     private var analyzer: SpeechAnalyzer?
     private var inputContinuation: AsyncStream<AnalyzerInput>.Continuation?
     private var collectorTasks: [Task<Void, Never>] = []
@@ -75,7 +77,7 @@ final class SpeechRecognizer: @unchecked Sendable {
     private var postRolloverStartSample: Int?
     private var suppressWindows: [(start: Double, end: Double)] = []
 
-    private var pendingFinal: PendingFinal?
+    private var pendingFinals: [CallLanguage: PendingFinal] = [:]
     private var pendingToken = 0
     private let pairTimeout: TimeInterval = 0.5
     private var lastEmittedEnd: Double = 0
@@ -90,9 +92,21 @@ final class SpeechRecognizer: @unchecked Sendable {
 
     // MARK: - Init
 
-    init() {
-        englishModule = SpeechRecognizer.makeModule(.english)
-        turkishModule = SpeechRecognizer.makeModule(.turkish)
+    /// - Parameter languages: The languages to listen for, e.g. `[.english, .turkish]` in manual
+    ///   mode or `[.english, .turkish, .indonesian]` when auto-detect is on. English should come
+    ///   first so it wins exact ties consistently.
+    init(languages: [CallLanguage]) {
+        var ordered: [CallLanguage] = []
+        for language in languages where !ordered.contains(language) {
+            ordered.append(language)
+        }
+        if ordered.isEmpty { ordered = [.english, .turkish] }
+        var modules: [CallLanguage: DictationTranscriber] = [:]
+        for language in ordered {
+            modules[language] = SpeechRecognizer.makeModule(language)
+        }
+        self.languages = ordered
+        self.modules = modules
         stateQueue.setSpecific(key: stateQueueKey, value: ())
     }
 
@@ -107,8 +121,12 @@ final class SpeechRecognizer: @unchecked Sendable {
     }
 
     /// Fresh modules used for checking / installing the on-device dictation assets.
-    static func modulePair() -> [any SpeechModule] {
-        [makeModule(.english), makeModule(.turkish)]
+    static func modules(for languages: [CallLanguage]) -> [any SpeechModule] {
+        var ordered: [CallLanguage] = []
+        for language in languages where !ordered.contains(language) {
+            ordered.append(language)
+        }
+        return ordered.map { makeModule($0) }
     }
 
     // MARK: - Start
@@ -118,26 +136,19 @@ final class SpeechRecognizer: @unchecked Sendable {
         inputContinuation = continuation
 
         // Start collecting before the analyzer begins producing results.
-        let english = englishModule
-        let turkish = turkishModule
-        collectorTasks.append(Task.detached(priority: .userInitiated) { [weak self] in
-            do {
-                for try await result in english.results {
-                    self?.enqueue(.english, SpeechRecognizer.makeRaw(result))
+        let moduleMap = modules
+        for language in languages {
+            guard let module = moduleMap[language] else { continue }
+            collectorTasks.append(Task.detached(priority: .userInitiated) { [weak self] in
+                do {
+                    for try await result in module.results {
+                        self?.enqueue(language, SpeechRecognizer.makeRaw(result))
+                    }
+                } catch {
+                    self?.handleStreamEnd(language, error: error)
                 }
-            } catch {
-                self?.handleStreamEnd(.english, error: error)
-            }
-        })
-        collectorTasks.append(Task.detached(priority: .userInitiated) { [weak self] in
-            do {
-                for try await result in turkish.results {
-                    self?.enqueue(.turkish, SpeechRecognizer.makeRaw(result))
-                }
-            } catch {
-                self?.handleStreamEnd(.turkish, error: error)
-            }
-        })
+            })
+        }
 
         // `ignoresResourceLimits` only exists in the macOS 27 SDK (Xcode 27+). Gate it on the
         // compiler so the project still builds with Xcode 26 and the macOS 26 SDK.
@@ -156,13 +167,14 @@ final class SpeechRecognizer: @unchecked Sendable {
         options = SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .processLifetime)
         #endif
 
+        let activeModules = languages.compactMap { moduleMap[$0] }
         let analyzer = SpeechAnalyzer(
             inputSequence: stream,
-            modules: [englishModule, turkishModule],
+            modules: activeModules,
             options: options
         )
         self.analyzer = analyzer
-        DebugLog.write("speech analyzer started")
+        DebugLog.write("speech analyzer started languages=\(languages.map(\.shortCode))")
     }
 
     // MARK: - Audio input
@@ -335,17 +347,17 @@ final class SpeechRecognizer: @unchecked Sendable {
 
     private func evaluatePartial() {
         guard !isClosed else { return }
-        let referenceEnd = max(
-            volatileByLanguage[.english]?.end ?? 0,
-            volatileByLanguage[.turkish]?.end ?? 0
-        )
-        let enText = activeVolatileText(.english, referenceEnd: referenceEnd)
-        let trText = activeVolatileText(.turkish, referenceEnd: referenceEnd)
+        let referenceEnd = languages.reduce(0.0) { partial, language in
+            max(partial, volatileByLanguage[language]?.end ?? 0)
+        }
+        var texts: [CallLanguage: String] = [:]
+        for language in languages {
+            texts[language] = activeVolatileText(language, referenceEnd: referenceEnd)
+        }
 
         let choice: LanguageHeuristics.LiveChoice?
         if let candidate = LanguageHeuristics.liveChoice(
-            enText: enText,
-            trText: trText,
+            texts: texts,
             lastLanguage: lastWinner,
             stickyLanguage: lastPartialLanguage
         ),
@@ -417,82 +429,69 @@ final class SpeechRecognizer: @unchecked Sendable {
             end: end
         )
 
-        if let pending = pendingFinal, pending.language != language, abs(pending.end - end) <= 0.45 {
-            pendingFinal = nil
+        // Finals for the same utterance arrive from every active recognizer within a short window.
+        // Collect them into one batch so the winning language is chosen against all alternatives.
+        if !pendingFinals.isEmpty {
+            let batchEnd = pendingFinals.values.map(\.end).max() ?? 0
+            let compatible = pendingFinals[language] == nil && abs(batchEnd - end) <= 0.45
+            if !compatible {
+                flushPendingFinals()
+            }
+        }
+
+        if pendingFinals.isEmpty {
+            pendingFinals[language] = incoming
             pendingToken += 1
-            resolvePair(pending, incoming)
-            return
-        }
-
-        if pendingFinal != nil {
-            flushPendingLone()
-        }
-
-        pendingFinal = incoming
-        pendingToken += 1
-        let token = pendingToken
-        stateQueue.asyncAfter(deadline: .now() + pairTimeout) { [weak self] in
-            guard let self, self.pendingToken == token else { return }
-            self.flushPendingLone()
+            let token = pendingToken
+            stateQueue.asyncAfter(deadline: .now() + pairTimeout) { [weak self] in
+                guard let self, self.pendingToken == token else { return }
+                self.flushPendingFinals()
+            }
+        } else {
+            pendingFinals[language] = incoming
+            if pendingFinals.count >= languages.count {
+                // Every recognizer reported for this window; resolve without waiting out the timer.
+                flushPendingFinals()
+            }
         }
     }
 
-    private func flushPendingLone() {
-        guard let pending = pendingFinal else { return }
-        pendingFinal = nil
+    private func flushPendingFinals() {
+        guard !pendingFinals.isEmpty else { return }
+        let batch = pendingFinals
+        pendingFinals.removeAll()
         pendingToken += 1
-        guard pending.end > lastEmittedEnd + 0.12 else { return }
 
-        let isEnglish = pending.language == .english
-        guard let resolution = LanguageHeuristics.resolveFinal(
-            enText: isEnglish ? pending.text : "",
-            enConfidence: isEnglish ? pending.confidence : nil,
-            trText: isEnglish ? "" : pending.text,
-            trConfidence: isEnglish ? nil : pending.confidence
-        ) else {
-            DebugLog.write(String(
-                format: "lone final rejected %@ conf=%.2f | %@",
-                pending.language.shortCode, pending.confidence ?? -1, pending.text
-            ))
-            lastEmittedEnd = max(lastEmittedEnd, pending.end)
-            clearVolatiles(through: pending.end)
-            return
+        let windowEnd = batch.values.map(\.end).max() ?? 0
+        guard windowEnd > lastEmittedEnd + 0.12 else { return }
+
+        let ordered = languages.compactMap { batch[$0] }
+        guard !ordered.isEmpty else { return }
+
+        let hypotheses = ordered.map {
+            LanguageHeuristics.Hypothesis(
+                language: $0.language,
+                text: $0.text,
+                confidence: $0.confidence
+            )
         }
-        emitFinal(
-            resolution,
-            winnerStart: pending.start,
-            winnerEnd: pending.end,
-            windowEnd: pending.end,
-            source: "lone-\(pending.language.shortCode)"
-        )
-    }
-
-    private func resolvePair(_ first: PendingFinal, _ second: PendingFinal) {
-        let english = first.language == .english ? first : second
-        let turkish = first.language == .turkish ? first : second
-        let windowEnd = max(english.end, turkish.end)
-
-        guard let resolution = LanguageHeuristics.resolveFinal(
-            enText: english.text,
-            enConfidence: english.confidence,
-            trText: turkish.text,
-            trConfidence: turkish.confidence
-        ) else {
-            DebugLog.write(String(
-                format: "pair unresolved en(%.2f)='%@' tr(%.2f)='%@'",
-                english.confidence ?? -1, english.text, turkish.confidence ?? -1, turkish.text
-            ))
+        guard let resolution = LanguageHeuristics.resolveFinal(hypotheses) else {
+            let summary = ordered
+                .map { "\($0.language.shortCode)(\(String(format: "%.2f", $0.confidence ?? -1)))='\($0.text)'" }
+                .joined(separator: " ")
+            DebugLog.write("final batch rejected \(summary)")
             lastEmittedEnd = max(lastEmittedEnd, windowEnd)
             clearVolatiles(through: windowEnd)
             return
         }
-        let winner = resolution.language == .english ? english : turkish
+
+        guard let winner = batch[resolution.language] else { return }
         emitFinal(
             resolution,
             winnerStart: winner.start,
             winnerEnd: winner.end,
             windowEnd: windowEnd,
-            source: "pair"
+            source: ordered.count > 1 ? "paired" : "lone-\(winner.language.shortCode)"
         )
     }
 
@@ -540,7 +539,7 @@ final class SpeechRecognizer: @unchecked Sendable {
         // recognizer's tail often keeps running past the cut. Drop every volatile that started
         // inside the finalized window or earlier so it can't leak into the next utterance's
         // live partial; fresh volatiles arrive within a few hundred milliseconds.
-        for language in CallLanguage.allCases {
+        for language in languages {
             if let state = volatileByLanguage[language],
                state.end <= windowEnd + 0.05 || state.start <= windowEnd - 0.2 {
                 volatileByLanguage[language] = nil
@@ -597,7 +596,7 @@ final class SpeechRecognizer: @unchecked Sendable {
         let gate = ResumeOnce()
         stateQueue.async { [weak self] in
             guard let self else { gate.signal(); return }
-            self.flushPendingLone()
+            self.flushPendingFinals()
             self.clearPartial()
             self.isClosed = true
             gate.signal()

@@ -194,9 +194,10 @@ struct ErrorBanner: View {
 
 // MARK: - Translation sessions
 
-/// Invisible views that host the `.translationTask` fallback sessions. They stay inert while the
-/// direct (installed-pair) sessions are running and are armed by the watchdog only if a lane
-/// needs SwiftUI-managed preparation (for example to download a missing language pack).
+/// Invisible views that host the `.translationTask` fallback sessions — one per direction and
+/// role (finals and previews) for the four language directions. They stay inert while the direct
+/// (installed-pair) sessions are running and are armed by the watchdog only if a lane needs
+/// SwiftUI-managed preparation (for example to download a missing language pack).
 struct TranslationHost: View {
     let model: AppModel
 
@@ -205,25 +206,49 @@ struct TranslationHost: View {
             Color.clear
                 .frame(width: 1, height: 1)
                 .translationTask(model.enToTrConfig) { session in
-                    await model.translation.attach(.english, role: .finals, session: session)
+                    await model.translation.attach(.englishToTurkish, role: .finals, session: session)
                 }
 
             Color.clear
                 .frame(width: 1, height: 1)
                 .translationTask(model.trToEnConfig) { session in
-                    await model.translation.attach(.turkish, role: .finals, session: session)
+                    await model.translation.attach(.turkishToEnglish, role: .finals, session: session)
+                }
+
+            Color.clear
+                .frame(width: 1, height: 1)
+                .translationTask(model.enToIdConfig) { session in
+                    await model.translation.attach(.englishToIndonesian, role: .finals, session: session)
+                }
+
+            Color.clear
+                .frame(width: 1, height: 1)
+                .translationTask(model.idToEnConfig) { session in
+                    await model.translation.attach(.indonesianToEnglish, role: .finals, session: session)
                 }
 
             Color.clear
                 .frame(width: 1, height: 1)
                 .translationTask(model.enToTrPreviewConfig) { session in
-                    await model.translation.attach(.english, role: .previews, session: session)
+                    await model.translation.attach(.englishToTurkish, role: .previews, session: session)
                 }
 
             Color.clear
                 .frame(width: 1, height: 1)
                 .translationTask(model.trToEnPreviewConfig) { session in
-                    await model.translation.attach(.turkish, role: .previews, session: session)
+                    await model.translation.attach(.turkishToEnglish, role: .previews, session: session)
+                }
+
+            Color.clear
+                .frame(width: 1, height: 1)
+                .translationTask(model.enToIdPreviewConfig) { session in
+                    await model.translation.attach(.englishToIndonesian, role: .previews, session: session)
+                }
+
+            Color.clear
+                .frame(width: 1, height: 1)
+                .translationTask(model.idToEnPreviewConfig) { session in
+                    await model.translation.attach(.indonesianToEnglish, role: .previews, session: session)
                 }
         }
         .frame(width: 1, height: 1)

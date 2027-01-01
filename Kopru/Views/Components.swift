@@ -46,17 +46,19 @@ struct IconButton: View {
 }
 
 struct DirectionBadge: View {
-    let language: CallLanguage
+    let direction: TranslationDirection
+
+    private var accent: Color { direction.source.accent }
 
     var body: some View {
-        Text(language.directionLabel)
+        Text(direction.directionLabel)
             .font(.system(size: 10.5, weight: .heavy, design: .rounded))
             .kerning(0.3)
-            .foregroundStyle(language.accent)
+            .foregroundStyle(accent)
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
-            .background(Capsule().fill(language.accent.opacity(0.14)))
-            .overlay(Capsule().strokeBorder(language.accent.opacity(0.36), lineWidth: 1))
+            .background(Capsule().fill(accent.opacity(0.14)))
+            .overlay(Capsule().strokeBorder(accent.opacity(0.36), lineWidth: 1))
     }
 }
 

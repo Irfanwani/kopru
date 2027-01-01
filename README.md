@@ -1,10 +1,14 @@
-# Köprü — live English ⇄ Türkçe call translator for Mac
+# Köprü — live English ⇄ Türkçe / Bahasa Indonesia call translator for Mac
 
 Köprü (“bridge” in Turkish) is a small native macOS app that sits beside your phone during a call.
-It continuously listens to the speaker audio, works out whether each utterance is **English** or
-**Türkçe** on its own, and translates every line in both directions in real time — no buttons to
-press mid-call, no language switcher, no accounts, no API keys. Everything runs on-device with
-Apple’s Speech and Translation frameworks.
+It continuously listens to the speaker audio, works out which language each utterance is in —
+**English** plus **Türkçe** or **Bahasa Indonesia** — and translates every line in both directions in
+real time, with no buttons to press mid-call, no accounts and no API keys. Everything runs on-device
+with Apple’s Speech and Translation frameworks.
+
+By default you pick the partner language manually (Türkçe is the default, Bahasa Indonesia is one
+click away). If your callers mix Turkish and Indonesian, turn on the optional **Auto-detect
+language** setting and Köprü detects both per utterance.
 
 ```
 ┌──────────────────────────────────────────────┐
@@ -14,12 +18,12 @@ Apple’s Speech and Translation frameworks.
 │  │ Hello, it is so nice to finally …      │  │
 │  │ Merhaba, sonunda seninle tanışmak …    │  │
 │  └────────────────────────────────────────┘  │
-│  ┌ TR → EN  Live ─────────────────────────┐  │
-│  │ Merhaba sonunda tanıştığımıza çok …    │  │
-│  │ Hello, I'm so glad we finally met.     │  │
+│  ┌ ID → EN  Live ─────────────────────────┐  │
+│  │ Halo, senang sekali bertemu denganmu…  │  │
+│  │ Hello, nice to meet you.               │  │
 │  └────────────────────────────────────────┘  │
-│  ▁▃▅▇▅▃▁  Hearing Türkçe         00:15     │
-│  [ MacBook Air Microphone ▾ ] [ ■ Stop ]    │
+│  ▁▃▅▇▅▃▁  Hearing Bahasa Indonesia  00:15   │
+│  [ MacBook Air Microphone ▾ ] [ TR ▾ ] [■]  │
 └──────────────────────────────────────────────┘
 ```
 
@@ -27,17 +31,23 @@ Apple’s Speech and Translation frameworks.
 
 - **Continuous, hands-free session.** Press *Start listening* once (⌘↩). Köprü keeps listening
   until you stop it, across as many turns and speaker changes as the call needs.
-- **Automatic language detection per utterance.** Two on-device dictation recognizers (English and
-  Turkish) listen to the same audio; the app arbitrates between them using transcription confidence
-  and language evidence, then translates in the matching direction.
+- **English ⇄ Türkçe or English ⇄ Bahasa Indonesia.** Pick your partner language with the language
+  chip in the dock (or *Partner language* in Settings). The choice is saved across launches, and
+  only the selected language pair is prepared and used.
+- **Optional auto-detect for mixed calls.** *Auto-detect language* in Settings (or the language
+  chip) is off by default. When on, on-device dictation recognizers for English, Turkish and
+  Indonesian all listen to the same audio; the app arbitrates per utterance using transcription
+  confidence and language evidence. Turkish and Indonesian lines translate to English, and English
+  lines translate into the last non-English language heard (using your manual partner choice until
+  one is heard).
 - **Live previews + settled cards.** While someone is still talking, a live card shows the growing
   transcript and a streaming translation preview. When they pause, the line settles into a
   conversation card with the original and its translation.
 - **Built for a call on speaker.** Voice-activity detection cuts at natural pauses (~380 ms) and
   forces a cut every ~10 s during long monologues so translation never stalls behind a monologue.
 - **Hear the translation.** Every translated card has a play button that speaks just the
-  translation aloud in its language (English or Turkish system voice) — never the original line.
-  Click again to stop, or play a different card to switch.
+  translation aloud in its language (English, Turkish or Indonesian system voice) — never the
+  original line. Click again to stop, or play a different card to switch.
 - **Optional echo guard.** Turn on *Skip repeated lines* in Settings to ignore lines that repeat
   the last message or its translation — handy when you read or play the translation aloud and the
   microphone hears it again. Off by default.
@@ -49,10 +59,12 @@ Apple’s Speech and Translation frameworks.
 ## Requirements
 
 - A Mac with Apple silicon running **macOS 26 or later** (developed and tested on macOS 27).
-- On-device dictation assets for English (US) and Turkish (Türkiye). Köprü checks for them at
-  launch and downloads them through the system if they are missing.
-- Apple’s on-device English ⇄ Turkish translation models. If the language pair isn’t installed yet,
-  macOS downloads it automatically (a system prompt may appear on first run).
+- On-device dictation assets for English (US) and your partner language — Turkish (Türkiye) or
+  Indonesian (Indonesia), and both when auto-detect is on. Köprü checks for them at launch and
+  downloads only what the current mode needs through the system if they are missing.
+- Apple’s on-device translation models for English ⇄ Turkish and/or English ⇄ Indonesian. If a
+  language pair isn’t installed yet, macOS downloads it automatically (a system prompt may appear
+  on first run).
 - A microphone the Mac can hear the phone through (built-in mic, Continuity microphone, or a USB /
   interface input).
 
@@ -82,12 +94,19 @@ silicon.
 
 1. Put your phone on **speaker** close to the Mac.
 2. Pick your microphone in the bottom-left chip (the system default is used unless you choose one).
+   Pick **Türkçe** or **Bahasa Indonesia** in the language chip next to it — or leave it on **Auto**
+   if *Auto-detect language* is enabled. Language controls are locked while a session is running.
 3. Press **Start listening** (or ⌘↩).
 4. Talk normally. Each finished utterance appears as a card:
-   - **EN → TR** (teal) for English speech, with the Turkish translation underneath.
+   - **EN → TR** or **EN → ID** (teal) for English speech, with the Turkish or Indonesian
+     translation underneath.
    - **TR → EN** (coral) for Turkish speech, with the English translation underneath.
-   - The dot next to *Listening* / *Hearing English* / *Hearing Türkçe* shows what is being heard
-     right now, and the equalizer responds to the microphone level.
+   - **ID → EN** (purple) for Indonesian speech, with the English translation underneath.
+   - In auto-detect mode, English lines go to the last non-English language heard (or your manual
+     partner choice before one is heard).
+   - The dot next to *Listening* / *Hearing English* / *Hearing Türkçe* / *Hearing Bahasa
+     Indonesia* shows what is being heard right now, and the equalizer responds to the microphone
+     level.
 5. Press **Stop** (⌘↩) when the call is over. Whatever was being said is flushed and translated
    before the session ends; the conversation stays on screen for reference.
 
@@ -95,9 +114,12 @@ Other controls:
 
 | Control | What it does |
 | --- | --- |
+| 🌐 language chip (`TR`, `ID` or `Auto`) | Pick the call language: Türkçe, Bahasa Indonesia or Auto-detect (auto-detect turns on when chosen) |
 | 📌 pin (or ⌘⇧T) | Keep the Köprü window floating above other windows |
 | 🗑 trash (or ⌘⇧⌫) | Clear the conversation feed |
-| ⚙ gear | Settings: always-on-top, microphone access shortcut, skip repeated lines, translation engine status & retry |
+| ⚙ gear | Settings: always-on-top, microphone access shortcut, skip repeated lines, partner language, auto-detect, translation engine status & retry |
+| Settings → Partner language | Manual partner language (Türkçe by default, or Bahasa Indonesia). Saved across launches; disabled while auto-detect is on or a session is running |
+| Settings → Auto-detect language | Off by default. When on, detect Turkish vs. Indonesian per utterance and translate English into the last non-English language heard; shows all four translation lanes |
 | Settings → Skip repeated lines | Off by default. When on, ignore a line that repeats the last message or its translation (including fragments) instead of translating it back |
 | Play button on a card | Speak the translation aloud (not the original line) in the system voice for the translation’s language; click again to stop |
 | Copy button on a card | Copy the translation (right-click for *Copy Translation* / *Copy Original* / *Play Translation*) |
@@ -112,8 +134,8 @@ Microphone ─► AVAudioEngine tap ─► AVAudioConverter ─► 16 kHz mono I
                           ▼                               ▼
                  VoiceActivityTracker            SpeechAnalyzer
           (10 ms frames, noise floor,       ┌───────────┴────────────┐
-           pause cuts, 10 s forced cuts)    │ DictationTranscriber   │ DictationTranscriber
-                                            │ en_US                  │ tr_TR
+           pause cuts, 10 s forced cuts)    │ DictationTranscriber   │ DictationTranscriber …
+                                            │ en_US                  │ tr_TR, id_ID
                                             └───────────┬────────────┘
                                                         ▼
                                        Language arbitration (per utterance)
@@ -121,12 +143,13 @@ Microphone ─► AVAudioEngine tap ─► AVAudioConverter ─► 16 kHz mono I
                                                         │
                          ┌──────────────────────────────┼──────────────────────────────┐
                          ▼                                                             ▼
-             Final translation (EN→TR / TR→EN)                        Live preview translations
-             Apple Translation framework                              (separate sessions, lagging prefix)
+         Final translation (EN ⇄ TR, EN ⇄ ID)                     Live preview translations
+         Apple Translation framework                              (separate sessions, lagging prefix)
 ```
 
-**Speech recognition.** `SpeechAnalyzer` runs two `DictationTranscriber` modules (`en_US`, `tr_TR`)
-over the same audio stream, configured for punctuation, volatile results, transcription confidence
+**Speech recognition.** `SpeechAnalyzer` runs one `DictationTranscriber` module per language:
+`en_US` plus `tr_TR` in Turkish mode, `en_US` plus `id_ID` in Indonesian mode, or all three when
+auto-detect is on. Each is configured for punctuation, volatile results, transcription confidence
 and audio time ranges. Turkish dictation casing quirks (e.g. `tANIştIğıMıZa`) are repaired, stray
 spaces before punctuation removed, and the first letter capitalized.
 
@@ -136,26 +159,29 @@ at the end of the last speech frame so trailing silence is skipped), and forces 
 continuous speech. Each cut calls `analyzer.finalize(through:)`. A guard drops hallucinated finals
 produced by sub-0.55 s slivers left over when a forced cut lands mid-word.
 
-**Deciding who was speaking.** Each recognizer finalizes every segment, so a segment produces an
-English and a Turkish hypothesis. Finals that end within 0.45 s of each other are paired and scored:
-the higher mean transcription confidence wins, nudged by language evidence — English function
-words vs. Turkish stop-words (suffix-aware, so `İstanbul'u` counts via its stem `istanbul`) and
-Turkish-specific letters (`ğ ı ş ö ç ü`). A solo final needs stronger confidence, and if a final
-arrives without confidence attributes at all, text evidence stands in for the score. Stale and
-duplicate finals (e.g. “And.” → “Ve.” fragments) are filtered.
+**Deciding who was speaking.** Each active recognizer finalizes every segment, so a segment
+produces one hypothesis per language. Finals that end within 0.45 s of each other are batched and
+scored: the higher mean transcription confidence wins, nudged by language evidence — English
+function words, Turkish stop-words (suffix-aware, so `İstanbul'u` counts via its stem `istanbul`)
+and Turkish-specific letters (`ğ ı ş ö ç ü`), and Indonesian function/content words with common
+affixes (`-nya`, `-kan`, `-mu`, …). A solo final needs stronger confidence, and if a final arrives
+without confidence attributes at all, text evidence stands in for the score. Stale and duplicate
+finals (e.g. “And.” → “Ve.” fragments) are filtered.
 
-**Live partials.** Volatile results from both recognizers compete with hysteresis: the language
-already on screen and the last finalized speaker get a bonus, so a noisy volatile from the wrong
-recognizer cannot flip the card. Two-word blips with zero recognizable words (the wrong recognizer
-warming up, like “Hari Ka” for “harika”) are held back until there is real evidence.
+**Live partials.** Volatile results from all active recognizers compete with hysteresis: the
+language already on screen and the last finalized speaker get a bonus, so a noisy volatile from the
+wrong recognizer cannot flip the card. Two-word blips with zero recognizable words (the wrong
+recognizer warming up, like “Hari Ka” for “harika”) are held back until there is real evidence.
 
-**Translation.** Four direct `TranslationSession(installedSource:target:)` lanes are created at
-launch — EN→TR finals, TR→EN finals, EN→TR previews, TR→EN previews. Final utterances never wait
-behind a live preview, and each direction translates in parallel. A hidden `.translationTask`
-fallback host per lane is armed automatically if a language pair isn’t installed yet or a session
-drops, so `prepareTranslation()` can trigger the system download. Live previews are throttled to
-one request per 0.55 s and the newest result is shown even if the transcript has grown a few words
-past the translated prefix (dimmed until a fresher preview arrives).
+**Translation.** Direct `TranslationSession(installedSource:target:)` lanes are created for the
+active mode: four lanes (EN→TR/TR→EN finals and previews) in manual mode, eight lanes (adding
+EN⇄ID finals and previews) with auto-detect. Final utterances never wait behind a live preview, and
+each direction translates in parallel. A hidden `.translationTask` fallback host per lane is armed
+automatically if a language pair isn’t installed yet or a session drops, so `prepareTranslation()`
+can trigger the system download. Live previews are throttled to one request per 0.55 s and the
+newest result is shown even if the transcript has grown a few words past the translated prefix
+(dimmed until a fresher preview arrives). In auto-detect mode an English line is translated into
+the last non-English language heard (falling back to the manual partner language until one is).
 
 ## Building from source
 
@@ -202,6 +228,8 @@ example `open -n build/Kopru.app --args --debug-log /tmp/kopru.log --test-audio 
 | `--debug-verbose` | Also log every raw live/final recognizer result with its audio range |
 | `--test-audio <wav>` | Feed a WAV file in real time instead of the microphone, auto-starting once ready |
 | `--test-mic <seconds>` | Use the real microphone, auto-starting and stopping after `<seconds>` |
+| `--test-language <tr\|id>` | Use the given partner language for this run without changing the saved choice |
+| `--test-auto-detect` | Turn on auto-detect mode for this run without changing the saved choice |
 | `--test-play` | With `--test-audio`, play each final translation aloud as soon as it arrives |
 | `--test-skip-repeats` | Force the opt-in *Skip repeated lines* filter on for this run only |
 | `--test-exit-after <seconds>` | With a test flag, quit that long after the session stops |
@@ -216,14 +244,15 @@ kopru/
 │  │  ├─ KopruApp.swift            Window scene, menu commands, app delegate
 │  │  └─ AppModel.swift            State, permissions, session lifecycle, translation glue
 │  ├─ Models/
-│  │  ├─ CallLanguage.swift        English / Türkçe metadata and locales
+│  │  ├─ CallLanguage.swift        English / Türkçe / Bahasa Indonesia metadata and locales
+│  │  ├─ TranslationDirection.swift  EN⇄TR / EN⇄ID direction pairs and labels
 │  │  ├─ ConversationEntry.swift   Feed cards and the live partial model
 │  │  └─ AudioInputDevice.swift    Microphone descriptor
 │  ├─ Services/
 │  │  ├─ AudioCapture.swift        AVAudioEngine tap + conversion to 16 kHz mono
 │  │  ├─ AudioDevices.swift        CoreAudio input device enumeration
 │  │  ├─ VoiceActivityTracker.swift  VAD, cut rules, level helpers
-│  │  ├─ SpeechRecognizer.swift    SpeechAnalyzer + dual DictationTranscriber pipeline
+│  │  ├─ SpeechRecognizer.swift    SpeechAnalyzer + multi-language DictationTranscriber pipeline
 │  │  ├─ LanguageHeuristics.swift  Stop-word evidence, confidence arbitration, cleanup
 │  │  ├─ TranslationCoordinator.swift  Direct + hosted translation sessions and queues
 │  │  ├─ SpeechPlayer.swift         Speaks translated lines aloud with system voices

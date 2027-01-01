@@ -19,8 +19,11 @@
 		592011F15D2D609C3EC0B5FA /* LanguageHeuristicsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DEC376D0C9639066B3B3D9B /* LanguageHeuristicsTests.swift */; };
 		5D095D6EAF774B195D5D10D7 /* AudioInputDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69C82D20D96F6120B93F11E7 /* AudioInputDevice.swift */; };
 		5DE3EB9CA5830C841ACD2D55 /* KopruApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 777FBA5AF0FD1C360D3D15A6 /* KopruApp.swift */; };
+		670269EFF07399E9FAB6EAFC /* TranslationDirection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A5102A75E39DAF3D737311 /* TranslationDirection.swift */; };
+		734C37842C151C22142810AD /* TranslationDirectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A81D6816C953166C28078F /* TranslationDirectionTests.swift */; };
 		807D6818D882569F9CC921D4 /* VoiceActivityTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A98F7513E89B6D553A7512C3 /* VoiceActivityTracker.swift */; };
 		818A95F0BCD457759182AF3B /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 627F755DEDDCA70A0816AD43 /* Theme.swift */; };
+		833B8613B63E53DB749206F3 /* TranslationDirection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A5102A75E39DAF3D737311 /* TranslationDirection.swift */; };
 		842C7F18AB5C25B80F336C39 /* CallLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC60BEF5721594FE46BC6266 /* CallLanguage.swift */; };
 		85DEDC552E333A2790E7393E /* TranslationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 824263268445A99FEA8AB30A /* TranslationCoordinator.swift */; };
 		8645344D09796DDEB1870164 /* CallLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC60BEF5721594FE46BC6266 /* CallLanguage.swift */; };
@@ -54,6 +57,7 @@
 		824263268445A99FEA8AB30A /* TranslationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationCoordinator.swift; sourceTree = "<group>"; };
 		8DEC376D0C9639066B3B3D9B /* LanguageHeuristicsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageHeuristicsTests.swift; sourceTree = "<group>"; };
 		94B7D86493D865C03C75C76B /* KopruTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KopruTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		98A81D6816C953166C28078F /* TranslationDirectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationDirectionTests.swift; sourceTree = "<group>"; };
 		9FAD5AF2A35D11F05005D725 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		A667B17C5DD226C9C740FCB4 /* BottomDockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomDockView.swift; sourceTree = "<group>"; };
 		A92087C2FAA0DC4F64C0C3C9 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
@@ -65,6 +69,7 @@
 		CC012002A3404E09B7971A64 /* LanguageHeuristics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageHeuristics.swift; sourceTree = "<group>"; };
 		CF40206524A425CD22E74EC4 /* ConversationEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationEntry.swift; sourceTree = "<group>"; };
 		D4CDC5EACB1638C57DAB6E7E /* RepeatFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepeatFilterTests.swift; sourceTree = "<group>"; };
+		D7A5102A75E39DAF3D737311 /* TranslationDirection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationDirection.swift; sourceTree = "<group>"; };
 		DD4AB085CEAA121AB91E6BB3 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		EA720D755F0787917A09443A /* Kopru.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kopru.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EAB5BE6D79DD4CDD1DA957F7 /* SpeechPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechPlayer.swift; sourceTree = "<group>"; };
@@ -112,6 +117,7 @@
 				69C82D20D96F6120B93F11E7 /* AudioInputDevice.swift */,
 				BC60BEF5721594FE46BC6266 /* CallLanguage.swift */,
 				CF40206524A425CD22E74EC4 /* ConversationEntry.swift */,
+				D7A5102A75E39DAF3D737311 /* TranslationDirection.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -121,6 +127,7 @@
 			children = (
 				8DEC376D0C9639066B3B3D9B /* LanguageHeuristicsTests.swift */,
 				D4CDC5EACB1638C57DAB6E7E /* RepeatFilterTests.swift */,
+				98A81D6816C953166C28078F /* TranslationDirectionTests.swift */,
 				2964F22152F9C28E6731ABFF /* VoiceActivityTrackerTests.swift */,
 			);
 			path = KopruTests;
@@ -284,6 +291,7 @@
 				8A9F5228807BC44160D0242B /* SpeechRecognizer.swift in Sources */,
 				818A95F0BCD457759182AF3B /* Theme.swift in Sources */,
 				85DEDC552E333A2790E7393E /* TranslationCoordinator.swift in Sources */,
+				833B8613B63E53DB749206F3 /* TranslationDirection.swift in Sources */,
 				807D6818D882569F9CC921D4 /* VoiceActivityTracker.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -298,6 +306,8 @@
 				E7AE971E428C6726908AE470 /* RepeatFilter.swift in Sources */,
 				BB0AD8293F8D6E93E7EA8FBB /* RepeatFilterTests.swift in Sources */,
 				4D88EE10922143BA92476EBC /* Theme.swift in Sources */,
+				670269EFF07399E9FAB6EAFC /* TranslationDirection.swift in Sources */,
+				734C37842C151C22142810AD /* TranslationDirectionTests.swift in Sources */,
 				E25EB25169CB073FE7F4E17D /* VoiceActivityTracker.swift in Sources */,
 				D21897C574594E076F3727FC /* VoiceActivityTrackerTests.swift in Sources */,
 			);
@@ -360,7 +370,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
@@ -377,7 +387,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -462,7 +472,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
@@ -485,7 +495,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

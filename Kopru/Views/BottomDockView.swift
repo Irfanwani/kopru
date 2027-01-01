@@ -26,8 +26,15 @@ struct BottomDockView: View {
     private var statusSubtitle: String {
         if model.isStarting { return "Opening the microphone" }
         if model.isRunning {
-            if model.testAudioMode { return "Test audio · auto-detecting" }
-            return "Auto English ⇄ Türkçe · \(model.activeDeviceName)"
+            if model.testAudioMode {
+                return model.autoDetectLanguage
+                    ? "Test audio · auto-detecting"
+                    : "Test audio · \(model.partnerNamesSummary)"
+            }
+            if model.autoDetectLanguage {
+                return "Auto-detect · \(model.activeDeviceName)"
+            }
+            return "\(model.languagePairSummary) · \(model.activeDeviceName)"
         }
         switch model.speechPrep {
         case .preparing:
@@ -37,9 +44,12 @@ struct BottomDockView: View {
         case .ready:
             break
         }
-        if !model.translationReady { return "Getting English ⇄ Türkçe ready" }
+        if !model.translationReady { return "Getting \(model.languagePairSummary) ready" }
         if model.entries.isEmpty && model.elapsed < 0.5 {
-            return "English ⇄ Türkçe · audio stays on this Mac"
+            if model.autoDetectLanguage {
+                return "\(model.languagePairSummary) · on-device"
+            }
+            return "\(model.languagePairSummary) · audio stays on this Mac"
         }
         return "Press Start for a new call"
     }
@@ -89,8 +99,9 @@ struct BottomDockView: View {
                 }
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: 6) {
                 DeviceChip(model: model)
+                LanguageChip(model: model)
                 StartStopButton(model: model)
             }
         }
@@ -267,6 +278,186 @@ struct DeviceRow: View {
     }
 }
 
+// MARK: - Language chip + picker
+
+struct LanguageChip: View {
+    @Bindable var model: AppModel
+    @State private var hovering = false
+
+    private var canChange: Bool {
+        !model.isRunning && !model.isStarting
+    }
+
+    private var label: String {
+        model.autoDetectLanguage ? "Auto" : model.partnerLanguage.shortCode
+    }
+
+    private var tint: Color {
+        model.autoDetectLanguage ? Theme.englishAccent : model.partnerLanguage.accent
+    }
+
+    private var helpText: String {
+        if canChange {
+            return "Call language — \(model.languagePairSummary). Click to change."
+        }
+        return "Call language — \(model.languagePairSummary). Stop the session to change it."
+    }
+
+    var body: some View {
+        Button {
+            guard canChange else { return }
+            model.showLanguagePicker.toggle()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "globe")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(canChange ? tint : Color.white.opacity(0.45))
+                Text(label)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(canChange ? 0.82 : 0.5))
+                    .lineLimit(1)
+                if canChange {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 8.5, weight: .bold))
+                        .foregroundStyle(Color.white.opacity(0.38))
+                }
+            }
+            .padding(.horizontal, 9)
+            .frame(height: 46)
+            .background(
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(Color.white.opacity(hovering && canChange ? 0.09 : 0.05))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.14), value: hovering)
+        .help(helpText)
+        .accessibilityLabel("Call language: \(model.languagePairSummary)")
+        .popover(isPresented: $model.showLanguagePicker, arrowEdge: .bottom) {
+            LanguagePickerView(model: model)
+                .preferredColorScheme(.dark)
+        }
+    }
+}
+
+struct LanguagePickerView: View {
+    @Bindable var model: AppModel
+
+    private var locked: Bool {
+        model.isRunning || model.isStarting
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("Call language")
+                .font(.system(size: 10.5, weight: .bold))
+                .foregroundStyle(Theme.textTertiary)
+                .textCase(.uppercase)
+                .kerning(0.7)
+                .padding(.horizontal, 8)
+                .padding(.top, 6)
+                .padding(.bottom, 3)
+
+            ForEach(CallLanguage.partnerLanguages, id: \.self) { language in
+                LanguagePickerRow(
+                    title: language.nativeName,
+                    subtitle: "English ⇄ \(language.nativeName)",
+                    selected: !model.autoDetectLanguage && model.partnerLanguage == language,
+                    accent: language.accent
+                ) {
+                    model.choosePartnerLanguage(language)
+                    model.showLanguagePicker = false
+                }
+                .disabled(locked)
+                .opacity(locked ? 0.45 : 1)
+            }
+
+            Rectangle()
+                .fill(Color.white.opacity(0.07))
+                .frame(height: 1)
+                .padding(.vertical, 4)
+
+            LanguagePickerRow(
+                title: "Auto-detect",
+                subtitle: "Türkçe or Bahasa Indonesia, per line",
+                selected: model.autoDetectLanguage,
+                accent: Theme.englishAccent
+            ) {
+                model.setAutoDetectLanguage(!model.autoDetectLanguage)
+                model.showLanguagePicker = false
+            }
+            .disabled(locked)
+            .opacity(locked ? 0.45 : 1)
+
+            if locked {
+                Text("Stop the session to change languages")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 2)
+                    .padding(.bottom, 5)
+            } else if model.autoDetectLanguage {
+                Text("English lines use \(model.partnerLanguage.nativeName) until another language is heard.")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 2)
+                    .padding(.bottom, 5)
+            }
+        }
+        .padding(8)
+        .frame(width: 280)
+    }
+}
+
+struct LanguagePickerRow: View {
+    let title: String
+    let subtitle: String
+    let selected: Bool
+    let accent: Color
+    let action: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(selected ? accent : Color.white.opacity(0.25))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                        .font(.system(size: 12.5, weight: selected ? .semibold : .medium))
+                        .foregroundStyle(Color.white.opacity(0.92))
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(Color.white.opacity(hovering ? 0.08 : 0))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+}
+
 // MARK: - Start / Stop
 
 struct StartStopButton: View {
@@ -301,7 +492,10 @@ struct StartStopButton: View {
     }
 
     private var glow: Color {
-        model.isRunning ? Theme.turkishDeep : Theme.englishDeep
+        if model.isRunning {
+            return model.autoDetectLanguage ? Theme.englishDeep : model.partnerLanguage.deepAccent
+        }
+        return Theme.englishDeep
     }
 
     var body: some View {
@@ -323,7 +517,7 @@ struct StartStopButton: View {
                     .font(.kopruRounded(15, .bold))
             }
             .foregroundStyle(foreground)
-            .frame(width: 172, height: 46)
+            .frame(width: 148, height: 46)
             .background(
                 RoundedRectangle(cornerRadius: 15, style: .continuous)
                     .fill(background)

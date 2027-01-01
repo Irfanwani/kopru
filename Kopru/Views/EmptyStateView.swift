@@ -3,9 +3,16 @@ import SwiftUI
 struct EmptyStateView: View {
     @Bindable var model: AppModel
 
+    private var blurb: String {
+        if model.autoDetectLanguage {
+            return "Köprü listens to your call, senses English, Türkçe or Bahasa Indonesia, and bridges every line both ways — live."
+        }
+        return "Köprü listens to your call, senses English or \(model.partnerLanguage.nativeName), and bridges every line both ways — live."
+    }
+
     var body: some View {
         VStack(spacing: 20) {
-            BridgeHeroView()
+            BridgeHeroView(partner: model.partnerLanguage, autoDetect: model.autoDetectLanguage)
                 .padding(.top, 2)
 
             VStack(spacing: 8) {
@@ -13,7 +20,7 @@ struct EmptyStateView: View {
                     .font(.kopruRounded(30, .bold))
                     .foregroundStyle(.white)
                     .kerning(-0.3)
-                Text("Köprü listens to your call, senses English or Türkçe, and bridges every line both ways — live.")
+                Text(blurb)
                     .font(.system(size: 13.5, weight: .regular))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
@@ -45,6 +52,28 @@ struct EmptyStateView: View {
 // MARK: - Hero visual
 
 struct BridgeHeroView: View {
+    let partner: CallLanguage
+    let autoDetect: Bool
+
+    private var rightGlow: Color {
+        autoDetect ? Theme.indonesianAccent : partner.accent
+    }
+
+    private var rightBubbleGradient: LinearGradient {
+        if autoDetect {
+            return LinearGradient(
+                colors: [Theme.turkishAccent, Theme.indonesianAccent],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+        return partner.gradient
+    }
+
+    private var rightBubbleText: String {
+        autoDetect ? "TR·ID" : partner.shortCode
+    }
+
     var body: some View {
         ZStack {
             Circle()
@@ -52,7 +81,7 @@ struct BridgeHeroView: View {
                 .frame(width: 156, height: 156)
                 .offset(x: -46, y: -8)
             Circle()
-                .fill(RadialGradient(colors: [Theme.turkishAccent.opacity(0.46), .clear], center: .center, startRadius: 2, endRadius: 78))
+                .fill(RadialGradient(colors: [rightGlow.opacity(0.46), .clear], center: .center, startRadius: 2, endRadius: 78))
                 .frame(width: 156, height: 156)
                 .offset(x: 46, y: 14)
             Circle()
@@ -81,18 +110,16 @@ struct BridgeHeroView: View {
                 }
                 BubbleGlyph(
                     symbol: "bubble.right.fill",
-                    text: "TR",
-                    gradient: LinearGradient(
-                        colors: [Color(hex: 0xFF9C8C), Color(hex: 0xF2555D)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
+                    text: rightBubbleText,
+                    gradient: rightBubbleGradient,
                     textOffset: CGSize(width: 1, height: -4)
                 )
             }
         }
         .frame(width: 240, height: 150)
         .accessibilityHidden(true)
+        .animation(.easeOut(duration: 0.2), value: partner)
+        .animation(.easeOut(duration: 0.2), value: autoDetect)
     }
 }
 
@@ -237,13 +264,13 @@ struct SetupStatusCard: View {
         switch model.speechPrep {
         case .preparing:
             if let progress = model.speechPrepProgress {
-                return "Downloading English & Turkish dictation — one time only (\(Int(progress * 100))%)."
+                return "Downloading \(model.speechLanguageSummary) dictation — one time only (\(Int(progress * 100))%)."
             }
-            return "Downloading English & Turkish dictation — one time only."
+            return "Downloading \(model.speechLanguageSummary) dictation — one time only."
         case .failed(let message):
             return message
         case .ready:
-            return "Getting English ⇄ Türkçe ready. macOS may ask to download a language pack the first time."
+            return "Getting \(model.languagePairSummary) ready. macOS may ask to download a language pack the first time."
         }
     }
 
@@ -320,7 +347,7 @@ struct ListeningPlaceholderView: View {
                 Text(
                     model.testAudioMode
                     ? "Feeding test audio through the live pipeline."
-                    : "Start speaking — English and Türkçe are picked up automatically."
+                    : "Start speaking — \(model.speechLanguageSummary) are picked up automatically."
                 )
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(Theme.textSecondary)

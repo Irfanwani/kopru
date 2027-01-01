@@ -1,14 +1,30 @@
 import Foundation
 import Speech
 
-/// Text-level signals that help decide which of the two simultaneous recognizers heard the speaker.
+/// Text-level signals that help decide which of the simultaneous recognizers heard the speaker.
+/// English is arbitrated against Turkish and Indonesian, so up to three hypotheses compete.
 enum LanguageHeuristics {
+    /// One recognizer's candidate transcript for an utterance.
+    struct Hypothesis: Sendable {
+        let language: CallLanguage
+        let text: String
+        let confidence: Double?
+
+        init(language: CallLanguage, text: String, confidence: Double? = nil) {
+            self.language = language
+            self.text = text
+            self.confidence = confidence
+        }
+    }
+
     struct TextFeatures {
         let tokens: [String]
-        let turkishLetters: Int
-        let turkishHits: Int
-        let englishHits: Int
+        let hitsByLanguage: [CallLanguage: Int]
+        let markersByLanguage: [CallLanguage: Int]
+
         var wordCount: Int { tokens.count }
+        func hits(_ language: CallLanguage) -> Int { hitsByLanguage[language] ?? 0 }
+        func markers(_ language: CallLanguage) -> Int { markersByLanguage[language] ?? 0 }
     }
 
     struct FinalResolution {
@@ -43,7 +59,7 @@ enum LanguageHeuristics {
         "yok", "için", "ama", "fakat", "çünkü", "ve", "veya", "ya", "bir", "iki", "üç", "çok",
         "az", "daha", "en", "ne", "neden", "niçin", "niye", "nerede", "nereye", "nereden",
         "neresi", "nerelisin", "nerelisiniz", "kim", "kime", "kimi", "kaç", "zaman", "bugün",
-        "yarın", "dün", "şimdi", "sonra", "önce", "sabah", "akşam", "gece", "hafta", "hafta",
+        "yarın", "dün", "şimdi", "sonra", "önce", "sabah", "akşam", "gece", "hafta",
         "sonu", "sonunda", "plan", "planı", "planım", "planımız", "planlar", "planları",
         "planlarım", "planlarımız", "hakkında", "konuşmak", "konuşabiliriz", "konuşalım",
         "konuşuyorum", "tanıştığımıza", "tanışmak", "tanıştım", "sevindim", "memnun", "oldum",
@@ -53,29 +69,28 @@ enum LanguageHeuristics {
         "anne", "baba", "kardeş", "sevgili", "aşk", "güzel", "harika", "mükemmel", "kötü",
         "büyük", "küçük", "yeni", "eski", "doğru", "yanlış", "belki", "tabii", "tabi",
         "gerçekten", "kesinlikle", "aynen", "anladım", "anlamadım", "anlıyorum", "biliyorum",
-        "bilmiyorum", "düşünüyorum", "sanıyorum", "galiba", "herhalde", "şey", "işte", "değil",
+        "bilmiyorum", "düşünüyorum", "sanıyorum", "galiba", "herhalde", "şey", "değil",
         "misin", "mısın", "musun", "müsün", "misiniz", "mısınız", "musunuz", "müsünüz",
-        "neredesin", "kaç", "yaşında", "adın", "ismin", "ismim", "adım", "yapmak", "yapıyorum",
+        "neredesin", "yaşında", "adın", "ismin", "ismim", "adım", "yapmak", "yapıyorum",
         "yapalım", "yaparız", "yerleri", "yer", "ziyaret", "etmek", "ediyorum", "tavsiye",
         "edersin", "edersiniz", "önerir", "önerirsin", "söylemek", "söyle", "söylüyorum",
         "dinlemek", "dinliyorum", "anlamak", "yardım", "edebilir", "edebilirsin", "görünüyor",
-        "görünüyor", "gelecek", "yaz", "kış", "bahar", "sonbahar", "tatil", "yolculuk", "uçak",
+        "gelecek", "yaz", "kış", "bahar", "sonbahar", "tatil", "yolculuk", "uçak",
         "otobüs", "telefon", "numara", "mesaj", "arama", "arıyorum", "aradım", "meşgul",
         "kendine", "bak", "dikkat", "et", "kolay", "gelsin", "geçmiş", "olsun", "kutlu", "mutlu",
         "yıllar", "doğum", "günü", "bayram", "sevgililer", "günün", "geçti", "geçiyor", "geldin",
-        "geldiniz", "hoş", "geldiniz", "görüşürüz", "başka", "başlamak", "başlayalım", "hazır",
-        "hazırım", "musun", "bekle", "bekliyorum", "hemen", "sonra", "şimdi", "nerede",
-        "yaşıyorum", "oturuyorum", "çalışıyorum", "seviyorum", "sevmiyorum", "anlat",
-        "anlatıyorum", "hikaye", "film", "müzik", "şarkı", "kitap", "okumak", "oyun", "hava",
-        "güneşli", "yağmurlu", "sıcak", "soğuk", "deniz", "şehir", "köy", "ülke", "Türkiye",
-        "türkiye", "türkçe", "türk", "ingilizce", "ingiliz", "amerika", "istanbul", "ankara",
-        "izmir", "gelin", "buyurun", "efendim", "canım", "tatlım", "kanka", "abicim", "abla",
-        "abi", "kardeşim", "hocam", "inşallah", "maşallah", "Allah", "allah", "yani", "hani",
-        "işte", "diye", "diyecektim", "sanki", "madem", "halbuki", "oysa", "üzere", "karşı",
+        "geldiniz", "hoş", "başka", "başlamak", "başlayalım", "hazır",
+        "hazırım", "bekle", "bekliyorum", "hemen", "yaşıyorum", "oturuyorum", "çalışıyorum",
+        "seviyorum", "sevmiyorum", "anlat", "anlatıyorum", "hikaye", "film", "müzik", "şarkı",
+        "kitap", "okumak", "oyun", "hava", "güneşli", "yağmurlu", "sıcak", "soğuk", "deniz",
+        "şehir", "köy", "ülke", "türkiye", "türkçe", "türk", "ingilizce", "ingiliz", "amerika",
+        "istanbul", "ankara", "izmir", "gelin", "buyurun", "efendim", "canım", "tatlım", "kanka",
+        "abicim", "abla", "abi", "kardeşim", "hocam", "inşallah", "maşallah", "allah", "yani",
+        "hani", "diye", "diyecektim", "sanki", "madem", "halbuki", "oysa", "üzere", "karşı",
         "tarafından", "kadar", "gibi", "göre", "rağmen", "birlikte", "beraber", "yalnız", "tek",
-        "başka", "diğer", "her", "herkes", "hiç", "hiçbir", "bazı", "birçok", "birkaç", "tüm",
+        "diğer", "her", "herkes", "hiç", "hiçbir", "bazı", "birçok", "birkaç", "tüm",
         "bütün", "kendi", "kendim", "kendisi", "birbirimizi", "birbirimize", "seninle", "benimle",
-        "onunla", "bununla", "şununla", "nerede", "neredeysen", "burada", "orada", "şurada"
+        "onunla", "bununla", "şununla", "neredeysen", "burada", "orada", "şurada"
     ]
 
     private static let englishWords: Set<String> = [
@@ -97,17 +112,18 @@ enum LanguageHeuristics {
         "talk", "talking", "plans", "plan", "weekend", "sounds", "sound", "visit", "summer",
         "places", "place", "recommend", "morning", "afternoon", "evening", "night", "today",
         "tomorrow", "yesterday", "bye", "goodbye", "welcome", "sure", "right", "fine", "cool",
-        "awesome", "great", "wonderful", "excited", "amazing", "beautiful", "friend", "friends",
+        "awesome", "wonderful", "excited", "amazing", "beautiful", "friend", "friends",
         "family", "mother", "father", "brother", "sister", "food", "eat", "drink", "coffee",
-        "tea", "water", "home", "house", "school", "work", "job", "name", "live", "living",
-        "from", "where", "when", "why", "who", "what", "how", "old", "years", "year", "speak",
-        "speaking", "english", "turkish", "turkey", "istanbul", "america", "call", "phone",
+        "tea", "water", "home", "house", "school", "job", "name", "live", "living",
+        "where", "why", "old", "years", "year", "speak",
+        "speaking", "english", "turkish", "turkey", "indonesian", "indonesia", "jakarta", "bali",
+        "istanbul", "america", "call", "phone",
         "number", "message", "later", "soon", "already", "still", "yet", "ever", "never",
         "always", "often", "sometimes", "maybe", "probably", "definitely", "absolutely",
         "exactly", "actually", "basically", "literally", "anyway", "anywhere", "something",
         "anything", "nothing", "everything", "someone", "anyone", "everyone", "together",
         "another", "around", "before", "between", "both", "each", "enough", "little", "many",
-        "more", "much", "must", "need", "off", "once", "own", "same", "should", "since", "such",
+        "more", "must", "need", "off", "once", "own", "same", "should", "since", "such",
         "through", "too", "under", "until", "while", "without", "world", "best", "better",
         "big", "small", "long", "short", "high", "low", "hot", "cold", "warm", "sunny", "rainy",
         "weather", "city", "country", "trip", "travel", "flight", "bus", "car", "movie", "music",
@@ -118,6 +134,94 @@ enum LanguageHeuristics {
         "stuff", "lot", "bit", "kind", "sort", "part", "fun", "funny", "interesting", "special"
     ]
 
+    private static let indonesianWords: Set<String> = [
+        // Greetings, politeness, thanks
+        "halo", "hai", "selamat", "pagi", "siang", "sore", "malam", "kabar", "apa", "bagaimana",
+        "gimana", "terima", "kasih", "sama", "maaf", "permisi", "tolong", "silakan", "bantu",
+        "bantuan", "sampai", "jumpa", "datang", "tinggal", "salam", "kenal", "senang", "senang",
+        "sekali", "mari", "ayo", "siap", "baik", "bagus", "oke", "okey", "ya", "betul", "benar",
+        "salah", "tidak", "bukan", "jangan", "enggak", "nggak", "gak", "ga", "ndak", "tak", "iya",
+        "belum", "sudah", "udah", "masih", "pernah", "selalu", "sering", "jarang", "kadang",
+        "mungkin", "pasti", "tentu", "jelas",
+        // Pronouns and demonstratives
+        "saya", "aku", "kamu", "anda", "dia", "beliau", "kami", "kita", "kalian", "mereka",
+        "ini", "itu", "sini", "situ", "sana", "sendiri", "siapa", "siapakah", "yang", "punya",
+        "milik", "nama", "panggil", "orang", "manusia",
+        // Function words and connectors
+        "dan", "atau", "tapi", "tetapi", "namun", "karena", "sebab", "jadi", "kalau", "jika",
+        "bila", "ketika", "saat", "waktu", "juga", "lagi", "sedang", "akan", "hanya", "saja",
+        "aja", "sangat", "banget", "lebih", "paling", "cukup", "agak", "terlalu", "semua",
+        "setiap", "beberapa", "banyak", "sedikit", "lain", "beda", "tanpa", "dengan", "untuk",
+        "dari", "ke", "di", "pada", "dalam", "luar", "atas", "bawah", "depan", "belakang",
+        "samping", "antara", "tentang", "seperti", "sebagai", "oleh", "agar", "supaya",
+        "walaupun", "meskipun", "lalu", "kemudian", "terus", "bahkan", "malah", "memang",
+        "sebenarnya", "kayak", "gitu", "gini", "begitu", "begini", "deh", "sih", "kok", "lho",
+        "loh", "yah", "oh", "eh", "wah", "aduh", "ataukah", "apakah", "bukankah",
+        // Question words
+        "kapan", "mana", "dimana", "kemana", "darimana", "kenapa", "mengapa", "berapa",
+        // Numbers
+        "nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan",
+        "sepuluh", "sebelas", "puluh", "ratus", "ribu", "juta", "setengah",
+        // Time
+        "hari", "minggu", "bulan", "tahun", "jam", "menit", "detik", "sekarang", "nanti", "tadi",
+        "besok", "kemarin", "lusa", "subuh", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu",
+        "akhir", "awal", "libur", "liburan", "kerja", "sekolah", "kuliah", "kantor",
+        // People and family
+        "anak", "laki", "perempuan", "cowok", "cewek", "pria", "wanita", "teman", "sahabat",
+        "keluarga", "ibu", "ayah", "mama", "papa", "bapak", "kakak", "adik", "nenek", "kakek",
+        "suami", "istri", "pacar", "kekasih", "guru", "dosen", "murid", "mahasiswa", "bos",
+        "atasan", "tetangga", "tamu",
+        // Places and geography
+        "rumah", "kamar", "dapur", "mandi", "kampus", "toko", "pasar", "warung", "restoran",
+        "kafe", "hotel", "pantai", "gunung", "taman", "jalan", "kota", "desa", "kampung",
+        "negara", "provinsi", "pulau", "jawa", "bali", "jakarta", "bandung", "surabaya", "medan",
+        "yogyakarta", "jogja", "semarang", "makassar", "palembang", "denpasar", "indonesia",
+        "bahasa", "inggris", "amerika", "turki", "eropa", "asia",
+        // Food and drink
+        "makan", "minum", "makanan", "minuman", "sarapan", "nasi", "mie", "ayam", "ikan",
+        "daging", "sayur", "buah", "telur", "roti", "kopi", "teh", "air", "susu", "jus", "gula",
+        "garam", "sambal", "enak", "lezat", "sedap", "pedas", "manis", "pahit", "asin", "asam",
+        "panas", "dingin", "sejuk", "hangat", "masak", "memasak", "beli", "membeli", "bayar",
+        "harga", "murah", "mahal", "uang", "rupiah", "utang",
+        // Verbs and activities
+        "pergi", "berangkat", "pulang", "kembali", "lari", "naik", "turun", "masuk", "keluar",
+        "buka", "tutup", "tidur", "bangun", "duduk", "berdiri", "lihat", "melihat", "dengar",
+        "mendengar", "bicara", "berbicara", "ngomong", "ngobrol", "kata", "bilang", "tanya",
+        "jawab", "cerita", "ceritakan", "tahu", "mengerti", "paham", "belajar", "mengajar",
+        "bekerja", "main", "bermain", "olahraga", "baca", "membaca", "tulis", "menulis",
+        "nonton", "menonton", "film", "musik", "lagu", "nyanyi", "menyanyi", "dansa", "jual",
+        "membantu", "bawa", "ambil", "beri", "buat", "membuat", "cuci", "bersih", "bersihkan",
+        "pakai", "memakai", "butuh", "perlu", "mau", "ingin", "suka", "cinta", "sayang", "rindu",
+        "tunggu", "menunggu", "cari", "mencari", "dapat", "menemukan", "ketemu", "bertemu",
+        "janji", "telepon", "hubungi", "kirim",
+        // Adjectives and states
+        "buruk", "jelek", "besar", "kecil", "tinggi", "rendah", "panjang", "pendek", "lebar",
+        "sempit", "cepat", "lambat", "baru", "lama", "muda", "tua", "mudah", "gampang", "sulit",
+        "susah", "berat", "ringan", "kuat", "lemah", "sehat", "sakit", "lelah", "capek", "lapar",
+        "haus", "ngantuk", "bahagia", "gembira", "sedih", "kecewa", "marah", "kesal", "takut",
+        "berani", "tenang", "santai", "sibuk", "kosong", "penuh", "ramai", "sepi", "cantik",
+        "tampan", "cakep", "indah", "seru", "asik", "asyik", "menyenangkan", "lucu", "keren",
+        "mantap",
+        // Ability and common state words
+        "bisa", "boleh", "harus", "wajib", "mampu", "sanggup", "ada", "adalah", "ialah",
+        "merupakan", "terjadi", "menjadi", "bersama", "bareng", "doang", "dulu", "selesai",
+        "habis", "mulai", "tanpa", "cuma", "pula", "alhamdulillah", "insyaallah",
+        // Everyday objects, travel, work and more connective words
+        "buku", "meja", "kursi", "pintu", "jendela", "mobil", "motor", "sepeda", "kereta", "kapal",
+        "pesawat", "bandara", "stasiun", "tiket", "rapat", "proyek", "gaji", "lupa", "ingat",
+        "minta", "pinjam", "dekat", "jauh", "hujan", "angin", "awan", "matahari", "bintang",
+        "langit", "laut", "sungai", "hutan", "kebun", "pohon", "bunga", "tanah", "batu", "emas",
+        "kayu", "kertas", "pensil", "pulpen", "tas", "sepatu", "baju", "celana", "topi",
+        "kacamata", "ponsel", "komputer", "laptop", "layar", "aplikasi", "internet", "email",
+        "pesan", "berita", "surat", "cuti", "setelah", "sebelum", "sambil", "sementara",
+        "makanya", "soalnya", "kayaknya", "trus", "dong", "kan", "nih", "tuh", "mah", "nah",
+        "ngga", "engga", "bener", "seneng",
+        // Plans, work and life
+        "nomor", "alamat", "tanggal", "umur", "usia", "lahir", "menikah", "pekerjaan",
+        "perusahaan", "bisnis", "dagang", "masalah", "solusi", "rencana", "tujuan", "acara",
+        "pesta", "hadiah", "ulang"
+    ]
+
     // MARK: - Features
 
     static func tokens(in text: String) -> [String] {
@@ -126,24 +230,67 @@ enum LanguageHeuristics {
         return tokenRegex.matches(in: text, range: range).map { ns.substring(with: $0.range) }
     }
 
-    static func features(_ text: String, language: CallLanguage) -> TextFeatures {
-        let rawTokens = tokens(in: text)
-        let trHits = rawTokens.reduce(into: 0) { count, token in
-            let lowered = token.lowercased(with: turkishLocale)
-            if turkishWords.contains(lowered) {
-                count += 1
-            } else if let base = lowered.split(separator: "'").first, turkishWords.contains(String(base)) {
-                // "İstanbul'u", "Ankara'ya" — the suffix isn't in the list, the stem is.
-                count += 1
+    /// Suffix forms that strongly indicate Indonesian even when the exact word isn't in the list
+    /// (e.g. "rumahnya", "namanya", "lakukan", "gunakan").
+    private static func isIndonesianMarkedToken(_ lowered: String) -> Bool {
+        if lowered.count >= 6, lowered.hasSuffix("nya") { return true }
+        if lowered.count >= 7, lowered.hasSuffix("kan") { return true }
+        return false
+    }
+
+    /// Lowercases with the Turkish locale, because "I" lowercases to "ı" there, not "i".
+    private static func loweredToken(_ token: String, language: CallLanguage) -> String {
+        language == .turkish ? token.lowercased(with: turkishLocale) : token.lowercased()
+    }
+
+    private static func containsWord(_ token: String, in words: Set<String>, language: CallLanguage) -> Bool {
+        let lowered = loweredToken(token, language: language)
+        if words.contains(lowered) { return true }
+        if let stem = lowered.split(whereSeparator: { $0 == "'" || $0 == "’" }).first,
+           words.contains(String(stem)) {
+            // "İstanbul'u", "Ankara'ya" — the suffix isn't in the list, the stem is.
+            return true
+        }
+        if language == .indonesian {
+            // Indonesian attaches possessives and particles directly: "kabarmu", "rumahnya",
+            // "bukumu", "bacakan". Count a suffixed form when its stem is a known word.
+            for suffix in ["nya", "kan", "lah", "kah", "pun", "mu", "ku"] {
+                guard lowered.hasSuffix(suffix) else { continue }
+                let stem = String(lowered.dropLast(suffix.count))
+                if stem.count >= 3, words.contains(stem) { return true }
             }
         }
-        let enHits = rawTokens.reduce(into: 0) { count, token in
-            if englishWords.contains(token.lowercased()) { count += 1 }
+        return false
+    }
+
+    static func features(_ text: String) -> TextFeatures {
+        let rawTokens = tokens(in: text)
+
+        var trHits = 0
+        var enHits = 0
+        var idHits = 0
+        var idMarkers = 0
+        for token in rawTokens {
+            if containsWord(token, in: turkishWords, language: .turkish) { trHits += 1 }
+            if containsWord(token, in: englishWords, language: .english) { enHits += 1 }
+            let lowered = token.lowercased()
+            let idWordHit = containsWord(token, in: indonesianWords, language: .indonesian)
+            let idMarked = isIndonesianMarkedToken(lowered)
+            if idWordHit || idMarked {
+                idHits += 1
+            }
+            if idMarked { idMarkers += 1 }
         }
+
         let trLetters = text.unicodeScalars.reduce(into: 0) { count, scalar in
             if turkishLetters.contains(scalar) { count += 1 }
         }
-        return TextFeatures(tokens: rawTokens, turkishLetters: trLetters, turkishHits: trHits, englishHits: enHits)
+
+        return TextFeatures(
+            tokens: rawTokens,
+            hitsByLanguage: [.english: enHits, .turkish: trHits, .indonesian: idHits],
+            markersByLanguage: [.turkish: trLetters, .indonesian: idMarkers]
+        )
     }
 
     static func hasLetters(_ text: String) -> Bool {
@@ -242,124 +389,215 @@ enum LanguageHeuristics {
     private static func effectiveConfidence(
         _ confidence: Double?,
         hits: Int,
-        hasTurkishLetters: Bool,
+        hasMarker: Bool,
         wordCount: Int
     ) -> Double {
         if let confidence { return confidence }
         let base = wordCount >= 2 ? 0.42 : 0.28
-        let evidence = 0.10 * Double(min(2, hits)) + (hasTurkishLetters ? 0.04 : 0)
+        let evidence = 0.10 * Double(min(2, hits)) + (hasMarker ? 0.04 : 0)
         return min(0.9, base + evidence)
     }
 
-    // MARK: - Arbitrating the two recognizers
+    private static func hasLanguageMarker(_ features: TextFeatures, language: CallLanguage) -> Bool {
+        switch language {
+        case .turkish: return features.markers(.turkish) > 0
+        case .indonesian: return features.markers(.indonesian) > 0
+        case .english: return false
+        }
+    }
 
-    /// Decides which finalized transcript is genuine and returns the cleaned, winning text.
+    // MARK: - Arbitrating the recognizers
+
+    private static func finalScore(
+        language: CallLanguage,
+        features f: TextFeatures,
+        confidence: Double
+    ) -> Double {
+        switch language {
+        case .english:
+            return confidence
+                + 0.025 * Double(min(2, f.hits(.english)))
+                - 0.06 * Double(min(2, f.markers(.turkish)))
+                - 0.015 * Double(min(2, f.hits(.turkish)))
+                - 0.015 * Double(min(2, f.hits(.indonesian)))
+        case .turkish:
+            let hasTurkishLetters = f.markers(.turkish) > 0
+            let bonus = 0.025 * Double(min(2, f.hits(.turkish))) + (hasTurkishLetters ? 0.035 : 0)
+            let penalty = hasTurkishLetters
+                ? 0
+                : 0.015 * Double(min(2, f.hits(.english)) + min(2, f.hits(.indonesian)))
+            return confidence + bonus - penalty
+        case .indonesian:
+            let hasIndonesianMarkers = f.markers(.indonesian) > 0
+            let bonus = 0.025 * Double(min(2, f.hits(.indonesian)))
+                + (hasIndonesianMarkers ? 0.035 : 0)
+            let penalty = hasIndonesianMarkers
+                ? 0
+                : 0.015 * Double(min(2, f.hits(.english)) + min(2, f.hits(.turkish)))
+            // Turkish-specific letters never appear in Indonesian.
+            let letterPenalty = 0.03 * Double(min(2, f.markers(.turkish)))
+            return confidence + bonus - penalty - letterPenalty
+        }
+    }
+
+    /// Decides which finalized transcript is genuine among all recognizers that reported for the
+    /// utterance and returns the cleaned, winning text.
+    static func resolveFinal(_ hypotheses: [Hypothesis]) -> FinalResolution? {
+        struct Candidate {
+            let language: CallLanguage
+            let rawText: String
+            let confidence: Double
+            let score: Double
+        }
+
+        var candidates: [Candidate] = []
+        for hypothesis in hypotheses {
+            guard hasLetters(hypothesis.text) else { continue }
+            let f = features(hypothesis.text)
+            let language = hypothesis.language
+            let confidence = effectiveConfidence(
+                hypothesis.confidence,
+                hits: f.hits(language),
+                hasMarker: hasLanguageMarker(f, language: language),
+                wordCount: f.wordCount
+            )
+            let score = finalScore(language: language, features: f, confidence: confidence)
+            candidates.append(Candidate(
+                language: language,
+                rawText: hypothesis.text,
+                confidence: confidence,
+                score: score
+            ))
+        }
+        guard !candidates.isEmpty else { return nil }
+
+        var winner = candidates[0]
+        for candidate in candidates.dropFirst() where candidate.score > winner.score {
+            winner = candidate
+        }
+
+        // A lone recognizer needs strong confidence; with several present, compare them relatively.
+        let minConfidence = candidates.count > 1 ? 0.42 : 0.58
+        guard winner.confidence >= minConfidence || winner.score >= 0.58 else { return nil }
+
+        let cleaned = cleanSegment(winner.rawText, language: winner.language)
+        guard !cleaned.isEmpty, hasLetters(cleaned) else { return nil }
+        return FinalResolution(language: winner.language, text: cleaned, confidence: winner.confidence)
+    }
+
+    /// Two-recognizer convenience overload (English vs. Turkish) kept for callers that only run
+    /// those two languages.
     static func resolveFinal(
         enText: String,
         enConfidence: Double?,
         trText: String,
         trConfidence: Double?
     ) -> FinalResolution? {
-        let enPresent = hasLetters(enText)
-        let trPresent = hasLetters(trText)
-        guard enPresent || trPresent else { return nil }
-
-        var enScore = -100.0
-        var trScore = -100.0
-        var enConf = 0.0
-        var trConf = 0.0
-
-        if enPresent {
-            let f = features(enText, language: .english)
-            enConf = effectiveConfidence(
-                enConfidence, hits: f.englishHits, hasTurkishLetters: false, wordCount: f.wordCount
-            )
-            enScore = enConf
-                + 0.025 * Double(min(2, f.englishHits))
-                - 0.06 * Double(min(2, f.turkishLetters))
-                - 0.015 * Double(min(2, f.turkishHits))
-        }
-        if trPresent {
-            let f = features(trText, language: .turkish)
-            trConf = effectiveConfidence(
-                trConfidence, hits: f.turkishHits, hasTurkishLetters: f.turkishLetters > 0, wordCount: f.wordCount
-            )
-            let bonus = 0.025 * Double(min(2, f.turkishHits)) + (f.turkishLetters > 0 ? 0.035 : 0)
-            let penalty = f.turkishLetters == 0 ? 0.015 * Double(min(2, f.englishHits)) : 0
-            trScore = trConf + bonus - penalty
-        }
-
-        let bothPresent = enPresent && trPresent
-        let winnerIsEnglish = enScore >= trScore
-        let winner: CallLanguage = winnerIsEnglish ? .english : .turkish
-        let winnerScore = winnerIsEnglish ? enScore : trScore
-        let winnerConfidence = winnerIsEnglish ? enConf : trConf
-        let rawText = winnerIsEnglish ? enText : trText
-
-        // A lone recognizer needs strong confidence; with both present, compare them relatively.
-        let minConfidence = bothPresent ? 0.42 : 0.58
-        guard winnerConfidence >= minConfidence || winnerScore >= 0.58 else { return nil }
-
-        let cleaned = cleanSegment(rawText, language: winner)
-        guard !cleaned.isEmpty, hasLetters(cleaned) else { return nil }
-        return FinalResolution(language: winner, text: cleaned, confidence: winnerConfidence)
+        resolveFinal([
+            Hypothesis(language: .english, text: enText, confidence: enConfidence),
+            Hypothesis(language: .turkish, text: trText, confidence: trConfidence)
+        ])
     }
 
-    /// Picks the more plausible live hypothesis from the two recognizers while speech is still in flight.
-    /// `lastLanguage` is the last finalized speaker; `stickyLanguage` is the language currently on
-    /// screen. Both add hysteresis so a stray volatile from the wrong recognizer can't flip the card.
+    private static func liveScore(
+        language: CallLanguage,
+        features f: TextFeatures,
+        lastLanguage: CallLanguage?,
+        stickyLanguage: CallLanguage?
+    ) -> Double {
+        let hysteresis = (lastLanguage == language ? 0.55 : 0)
+            + (stickyLanguage == language ? 0.7 : 0)
+        let trLetters = min(2, f.markers(.turkish))
+        let trHits = min(2, f.hits(.turkish))
+        let enHits = min(2, f.hits(.english))
+        let idHits = min(2, f.hits(.indonesian))
+        let idMarkers = min(2, f.markers(.indonesian))
+
+        switch language {
+        case .english:
+            return Double(f.hits(.english)) + 0.2
+                - 1.2 * Double(trLetters)
+                - 0.5 * Double(trHits)
+                - 0.5 * Double(idHits)
+                + hysteresis
+        case .turkish:
+            return Double(f.hits(.turkish))
+                + 0.75 * Double(trLetters)
+                - 0.55 * Double(enHits)
+                - 0.55 * Double(idHits)
+                + hysteresis
+        case .indonesian:
+            return Double(f.hits(.indonesian))
+                + 0.75 * Double(idMarkers)
+                - 0.55 * Double(enHits)
+                - 0.55 * Double(trHits)
+                - 1.0 * Double(trLetters)
+                + hysteresis
+        }
+    }
+
+    /// Picks the more plausible live hypothesis among the recognizers while speech is still in
+    /// flight. `lastLanguage` is the last finalized speaker; `stickyLanguage` is the language
+    /// currently on screen. Both add hysteresis so a stray volatile from the wrong recognizer
+    /// can't flip the card.
+    static func liveChoice(
+        texts: [CallLanguage: String],
+        lastLanguage: CallLanguage?,
+        stickyLanguage: CallLanguage? = nil
+    ) -> LiveChoice? {
+        var scored: [(language: CallLanguage, raw: String, features: TextFeatures, score: Double)] = []
+        for language in CallLanguage.allCases {
+            guard let raw = texts[language], hasLetters(raw) else { continue }
+            let f = features(raw)
+            let score = liveScore(
+                language: language,
+                features: f,
+                lastLanguage: lastLanguage,
+                stickyLanguage: stickyLanguage
+            )
+            scored.append((language, raw, f, score))
+        }
+        guard !scored.isEmpty else { return nil }
+
+        let bestScore = scored.map(\.score).max() ?? -.infinity
+        let tied = scored.filter { $0.score == bestScore }
+        let chosen = tied.first(where: { $0.language == stickyLanguage })
+            ?? tied.first(where: { $0.language == lastLanguage })
+            ?? tied.first(where: { $0.language == .english })
+            ?? tied[0]
+
+        let text = cleanPartial(chosen.raw, language: chosen.language)
+        guard !text.isEmpty, hasLetters(text) else { return nil }
+
+        // A two-word blip with no recognizable words at all is almost always the wrong recognizer
+        // warming up on the first syllables of the other language (e.g. "Hari Ka" for "Harika").
+        // Wait for a clearer signal before showing it.
+        let evidence = features(text)
+        let hits: Int
+        switch chosen.language {
+        case .english:
+            hits = evidence.hits(.english)
+        case .turkish:
+            hits = evidence.hits(.turkish) + evidence.markers(.turkish)
+        case .indonesian:
+            hits = evidence.hits(.indonesian)
+        }
+        if hits == 0, evidence.wordCount < 3 { return nil }
+
+        return LiveChoice(language: chosen.language, text: text)
+    }
+
+    /// Two-recognizer convenience overload (English vs. Turkish).
     static func liveChoice(
         enText: String,
         trText: String,
         lastLanguage: CallLanguage?,
         stickyLanguage: CallLanguage? = nil
     ) -> LiveChoice? {
-        let enPresent = hasLetters(enText)
-        let trPresent = hasLetters(trText)
-        guard enPresent || trPresent else { return nil }
-
-        var enScore = -100.0
-        var trScore = -100.0
-
-        if enPresent {
-            let f = features(enText, language: .english)
-            enScore = Double(f.englishHits) + 0.2
-                - 1.2 * Double(min(2, f.turkishLetters))
-                - 0.5 * Double(min(2, f.turkishHits))
-                + (lastLanguage == .english ? 0.55 : 0)
-                + (stickyLanguage == .english ? 0.7 : 0)
-        }
-        if trPresent {
-            let f = features(trText, language: .turkish)
-            trScore = Double(f.turkishHits)
-                + 0.75 * Double(min(2, f.turkishLetters))
-                - 0.55 * Double(min(2, f.englishHits))
-                + (lastLanguage == .turkish ? 0.55 : 0)
-                + (stickyLanguage == .turkish ? 0.7 : 0)
-        }
-
-        let language: CallLanguage
-        if enScore == trScore {
-            language = stickyLanguage ?? lastLanguage ?? (enPresent ? .english : .turkish)
-        } else if enScore > trScore {
-            language = enPresent ? .english : .turkish
-        } else {
-            language = trPresent ? .turkish : .english
-        }
-
-        let raw = language == .english ? enText : trText
-        let text = cleanPartial(raw, language: language)
-        guard !text.isEmpty, hasLetters(text) else { return nil }
-
-        // A two-word blip with no recognizable words at all is almost always the wrong recognizer
-        // warming up on the first syllables of the other language (e.g. "Hari Ka" for "Harika").
-        // Wait for a clearer signal before showing it.
-        let evidence = features(text, language: language)
-        let hits = language == .english
-            ? evidence.englishHits
-            : evidence.turkishHits + evidence.turkishLetters
-        if hits == 0, evidence.wordCount < 3 { return nil }
-
-        return LiveChoice(language: language, text: text)
+        liveChoice(
+            texts: [.english: enText, .turkish: trText],
+            lastLanguage: lastLanguage,
+            stickyLanguage: stickyLanguage
+        )
     }
 }

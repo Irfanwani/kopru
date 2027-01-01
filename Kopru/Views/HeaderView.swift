@@ -34,9 +34,15 @@ struct HeaderView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.85)))
                     }
                 }
-                Text("English ⇄ Türkçe call translator")
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(Theme.textTertiary)
+                Text(
+                    model.autoDetectLanguage
+                    ? "Auto English ⇄ Türkçe / Bahasa Indonesia"
+                    : "\(model.languagePairSummary) call translator"
+                )
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
+                .lineLimit(1)
+                .truncationMode(.tail)
             }
 
             Spacer(minLength: 4)

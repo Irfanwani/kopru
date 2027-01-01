@@ -158,6 +158,21 @@ final class RepeatFilterTests: XCTestCase {
         )
     }
 
+    func testIndonesianTranslationEchoIsSkipped() {
+        let indonesianTranslation = "Kedengarannya bagus. Saya ingin sekali mengunjungi Bali musim panas depan. Tempat mana yang Anda rekomendasikan?"
+        let spoken = "kedengarannya bagus saya ingin sekali mengunjungi bali musim panas depan tempat mana yang anda rekomendasikan"
+        XCTAssertEqual(
+            RepeatFilter.match(spoken, lastMessage: englishLine, lastTranslation: indonesianTranslation),
+            .lastTranslation
+        )
+        // A live partial of the Indonesian translation is suppressed while it is being spoken.
+        XCTAssertTrue(RepeatFilter.isEchoInProgress(
+            "Kedengarannya bagus saya ingin",
+            lastMessage: englishLine,
+            lastTranslation: indonesianTranslation
+        ))
+    }
+
     // MARK: - Live partial prefixes
 
     func testPrefixOfLastTranslationIsAnEcho() {

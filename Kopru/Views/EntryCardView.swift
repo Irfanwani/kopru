@@ -9,7 +9,9 @@ struct EntryCardView: View {
 
     @State private var copied = false
 
-    private var language: CallLanguage { entry.sourceLanguage }
+    private var direction: TranslationDirection { entry.direction }
+    private var language: CallLanguage { direction.source }
+    private var target: CallLanguage { direction.target }
 
     private var timeLabel: String {
         let seconds = Int(entry.audioEnd.rounded())
@@ -23,8 +25,8 @@ struct EntryCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                DirectionBadge(language: language)
-                    .help("Spoken in \(language.nativeName), translated to \(language.other.nativeName)")
+                DirectionBadge(direction: direction)
+                    .help("Spoken in \(language.nativeName), translated to \(target.nativeName)")
                 Spacer(minLength: 6)
                 if entry.audioEnd > 0 {
                     Text(timeLabel)
@@ -34,7 +36,7 @@ struct EntryCardView: View {
                 if entry.translation.translatedText != nil {
                     PlayButton(
                         isPlaying: isPlaying,
-                        tint: language.other.accent,
+                        tint: target.accent,
                         action: onPlayTranslation
                     )
                 }
@@ -102,7 +104,7 @@ struct EntryCardView: View {
         case .pending:
             HStack(spacing: 8) {
                 TranslatingDots(color: language.accent)
-                Text("Translating to \(language.other.nativeName)…")
+                Text("Translating to \(target.nativeName)…")
                     .font(.system(size: 13.5, weight: .medium))
                     .foregroundStyle(Color.white.opacity(0.56))
             }
@@ -237,7 +239,7 @@ struct LivePartialCardView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 PulsingDot(color: language.accent, size: 6, animated: true)
-                DirectionBadge(language: language)
+                DirectionBadge(direction: partial.direction)
                 Text("Live")
                     .font(.system(size: 10.5, weight: .bold, design: .rounded))
                     .kerning(0.3)
